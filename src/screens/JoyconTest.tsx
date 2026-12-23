@@ -16,11 +16,11 @@ export function JoyconTest() {
         <a class="self-center" href="/">Zum Spiel</a>
       </div>
       <div class="grid gap-3">
-        {pads.map((p, i) => (
-          <Panel key={i}>
+        {pads.map((p) => (
+          <Panel key={p.id}>
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-xl">Controller {i + 1}: {p.side === 'left' ? 'linker' : 'rechter'} Joy-Con</h2>
-              <Button variant="ghost" size="sm" onClick={() => rumble(i, 2)}>Vibrieren</Button>
+              <h2 class="text-xl">Joy-Con {p.seat + 1}: {p.side === 'left' ? 'linker' : 'rechter'} Joy-Con</h2>
+              <Button variant="ghost" size="sm" onClick={() => rumble(p.seat, 2)}>Vibrieren</Button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               {Object.entries(NAMES).map(([k, label]) => (

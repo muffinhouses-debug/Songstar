@@ -33,7 +33,7 @@ Im [Apple-Developer-Konto](https://developer.apple.com/account/resources/authkey
 
 ## Joy-Cons
 
-Chrome oder Edge auf Mac oder Windows. Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen. `/joycon` zeigt, welche Tasten ankommen. Ein Joy-Con gehört zu einer Person; bei mehr Personen als Joy-Cons teilen sie sich reihum.
+Chrome oder Edge auf Mac oder Windows. Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen. `/joycon` zeigt, welche Tasten ankommen. Ein Joy-Con gehört zu einer Person; bei mehr Personen als Joy-Cons teilen sie sich reihum. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu.
 
 | Taste (quer gehalten) | Wirkung |
 |---|---|

@@ -1,6 +1,7 @@
 /* Joy-Con (Switch 1) over WebHID, so left and right stay two separate controllers.
    Protocol: https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering */
 import { createSignal } from '../store';
+import { claimSeat, resetSeats } from './seats';
 
 export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'left' | 'right' | 'up' | 'down';
 export type Side = 'left' | 'right';
@@ -39,6 +40,10 @@ export function parseReport(d: DataView, side: Side): Report {
 export interface Pad {
   device: any;
   side: Side;
+  /** Hardware address, or the side if the controller does not report one. */
+  id: string;
+  /** Fixed player number, starting at 0. */
+  seat: number;
   held: Set<Button>;
   x: number;
   y: number;
@@ -46,7 +51,7 @@ export interface Pad {
 
 export const pads: Pad[] = [];
 export const padSignal = createSignal();
-type Listener = (pad: number, button: Button, held: boolean) => void;
+type Listener = (seat: number, button: Button, held: boolean) => void;
 export const listeners = new Set<Listener>();
 
 export const supported = () => 'hid' in navigator;
@@ -60,8 +65,8 @@ const NEUTRAL = [0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40];
 const send = (p: Pad, subcommand: number, args: number[], rumble = NEUTRAL) =>
   p.device.sendReport(0x01, new Uint8Array([counter++ & 0x0f, ...rumble, subcommand, ...args])).catch(() => {});
 
-export function rumble(index: number, times = 1) {
-  const p = pads[index];
+export function rumble(seat: number, times = 1) {
+  const p = pads.find((x) => x.seat === seat);
   if (!p) return;
   const buzz = [0x28, 0x88, 0x60, 0x61, 0x28, 0x88, 0x60, 0x61];
   for (let i = 0; i < times; i++) {
@@ -70,7 +75,7 @@ export function rumble(index: number, times = 1) {
   }
 }
 
-const emitButton = (pad: Pad, button: Button, held: boolean) => listeners.forEach((f) => f(pads.indexOf(pad), button, held));
+const emitButton = (pad: Pad, button: Button, held: boolean) => listeners.forEach((f) => f(pad.seat, button, held));
 
 function onReport(pad: Pad) {
   const timers = new Map<Button, ReturnType<typeof setTimeout>>();
@@ -107,18 +112,56 @@ function onReport(pad: Pad) {
 }
 
 function lights() {
-  pads.forEach((p, i) => send(p, 0x30, [1 << (i % 4)]));
+  pads.forEach((p) => send(p, 0x30, [1 << (p.seat % 4)]));
 }
+
+/** Asks for the Bluetooth address (subcommand 0x02), which identifies this very controller. */
+function readId(pad: Pad) {
+  return new Promise<string | null>((resolve) => {
+    const done = (id: string | null) => {
+      clearTimeout(timer);
+      pad.device.removeEventListener('inputreport', onReply);
+      resolve(id);
+    };
+    const onReply = (e: any) => {
+      if (e.reportId !== 0x21 || e.data.byteLength < 24 || e.data.getUint8(13) !== 0x02) return;
+      done(Array.from({ length: 6 }, (_, i) => e.data.getUint8(18 + i).toString(16).padStart(2, '0')).join(':'));
+    };
+    const timer = setTimeout(() => done(null), 600);
+    pad.device.addEventListener('inputreport', onReply);
+    void send(pad, 0x02, []);
+  });
+}
+
+const adding = new Set<any>();
 
 async function add(device: any) {
   const side = SIDES[device.productId];
-  if (device.vendorId !== VENDOR || !side || pads.some((p) => p.device === device)) return;
-  if (!device.opened) await device.open();
-  const pad: Pad = { device, side, held: new Set(), x: 0, y: 0 };
-  pads.push(pad);
-  device.addEventListener('inputreport', onReport(pad));
-  await send(pad, 0x03, [0x30]); /* full reports with buttons and sticks */
-  await send(pad, 0x48, [0x01]); /* vibration on */
+  if (device.vendorId !== VENDOR || !side || adding.has(device) || pads.some((p) => p.device === device)) return;
+  adding.add(device);
+  try {
+    if (!device.opened) await device.open();
+    const pad: Pad = { device, side, id: '', seat: 0, held: new Set(), x: 0, y: 0 };
+    let id = (await readId(pad)) ?? side;
+    while (pads.some((p) => p.id === id)) id += '+';
+    pad.id = id;
+    pad.seat = claimSeat(id);
+    pads.push(pad);
+    pads.sort((a, b) => a.seat - b.seat);
+    device.addEventListener('inputreport', onReport(pad));
+    await send(pad, 0x03, [0x30]); /* full reports with buttons and sticks */
+    await send(pad, 0x48, [0x01]); /* vibration on */
+    lights();
+    padSignal.emit();
+  } finally {
+    adding.delete(device);
+  }
+}
+
+/** Numbers the connected controllers anew, for when other people or controllers join. */
+export function renumber() {
+  const seats = resetSeats(pads.map((p) => p.id));
+  pads.forEach((p, i) => (p.seat = seats[i]));
   lights();
   padSignal.emit();
 }
