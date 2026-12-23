@@ -1,0 +1,157 @@
+/* Apple Music with MusicKit JS. The developer token comes from our server. */
+import type { Engine } from '../audio/player';
+import { audioSignal } from '../audio/signal';
+import { emit } from '../store';
+import type { Song } from '../types';
+import { addDeck, type Playlist } from './library';
+
+const status = { available: false, connected: false, busy: false, error: '', playlists: [] as Playlist[] };
+let music: any = null;
+
+async function guard(work: () => Promise<void>) {
+  status.busy = true;
+  status.error = '';
+  emit();
+  try {
+    await work();
+  } catch (e) {
+    status.error = (e as Error).message || 'Apple Music antwortet nicht.';
+  }
+  status.busy = false;
+  emit();
+}
+
+function loadScript() {
+  return new Promise<void>((resolve, reject) => {
+    if ((window as any).MusicKit) return resolve();
+    document.addEventListener('musickitloaded', () => resolve(), { once: true });
+    const script = document.createElement('script');
+    script.src = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
+    script.onerror = () => reject(new Error('Apple Music konnte nicht geladen werden.'));
+    document.head.append(script);
+  });
+}
+
+/* MusicKit puts title and artist into the system's media controls. */
+function hideTitle() {
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Verdeckter Song', artist: 'Hitster' });
+}
+
+async function setup() {
+  if (music) return;
+  const res = await fetch('/api/apple-token');
+  if (!res.ok) throw new Error('Der Server kann kein Apple-Token erzeugen. Prüfe den Schlüssel.');
+  const { token } = await res.json();
+  await loadScript();
+  music = await (window as any).MusicKit.configure({ developerToken: token, app: { name: 'Songstar', build: '1.0' } });
+  music.addEventListener('playbackStateDidChange', () => {
+    hideTitle();
+    audioSignal.emit();
+  });
+  music.addEventListener('nowPlayingItemDidChange', () => setTimeout(hideTitle));
+}
+
+/** All pages of an Apple Music API collection. */
+async function collect(path: string, query: Record<string, unknown> = {}) {
+  const all: any[] = [];
+  for (let offset = 0; offset < 1000; offset += 100) {
+    let body: any;
+    try {
+      body = (await music.api.music(path, { ...query, limit: 100, offset })).data;
+    } catch (e) {
+      /* an empty playlist and the end of a list both answer 404 */
+      if (all.length || /404|not.?found/i.test(String((e as Error).message))) break;
+      throw e;
+    }
+    all.push(...(body.data || []));
+    if (!body.next) break;
+  }
+  return all;
+}
+
+export function toSong(t: any): Song | null {
+  const a = t.attributes || {};
+  const catalog = t.relationships?.catalog?.data?.[0];
+  const id = a.playParams?.catalogId || catalog?.id || (t.type === 'songs' ? t.id : null);
+  if (!id || !a.name) return null;
+  const c = catalog?.attributes || a;
+  const year = Number(String(c.releaseDate || a.releaseDate || '').slice(0, 4));
+  return {
+    t: a.name,
+    a: a.artistName,
+    y: year >= 1900 ? year : null,
+    u: null,
+    w: [],
+    am: String(id),
+    dur: Math.round((a.durationInMillis || 0) / 1000),
+    isrc: c.isrc,
+  };
+}
+
+async function connect() {
+  await guard(async () => {
+    await setup();
+    await music.authorize();
+    status.connected = true;
+    const lists = await collect('/v1/me/library/playlists');
+    status.playlists = lists.map((p) => ({ id: p.id, name: p.attributes.name }));
+  });
+}
+
+function load(name: string, items: any[]) {
+  const songs = items.map(toSong).filter((s): s is Song => !!s);
+  if (!songs.length) throw new Error('In dieser Playlist sind keine abspielbaren Songs.');
+  addDeck(name, 'Apple-Music-Playlist', songs);
+}
+
+function loadPlaylist(id: string, name?: string) {
+  return guard(async () => load(name || 'Apple Music', await collect(`/v1/me/library/playlists/${id}/tracks`, { include: 'catalog' })));
+}
+
+/** A shared link such as https://music.apple.com/de/playlist/name/pl.abc123 */
+export const parseLink = (v: string) => {
+  const m = v.match(/music\.apple\.com\/([a-z]{2})\/playlist\/(?:[^/]+\/)?(pl\.[\w.-]+)/i);
+  return m ? { storefront: m[1], id: m[2] } : null;
+};
+
+function loadLink(link: { storefront: string; id: string }) {
+  return guard(async () => {
+    const base = `/v1/catalog/${link.storefront}/playlists/${link.id}`;
+    const meta = (await music.api.music(base)).data.data[0];
+    load(meta.attributes.name, await collect(base + '/tracks'));
+  });
+}
+
+const engine: Engine = {
+  ready: () => status.connected && !!music,
+  async play(song, start) {
+    await music.setQueue({ song: song.am });
+    await music.play();
+    hideTitle();
+    if (start) await music.seekToTime(start);
+  },
+  toggle: () => void (music.isPlaying ? music.pause() : music.play()),
+  pause: () => {
+    if (music?.isPlaying) music.pause();
+  },
+  seek: (t) => void music.seekToTime(t),
+  time: () => music?.currentPlaybackTime ?? 0,
+  duration: () => music?.currentPlaybackDuration || NaN,
+  playing: () => !!music?.isPlaying,
+};
+
+async function init(enabled: boolean) {
+  status.available = enabled;
+  emit();
+  if (!enabled) return;
+  /* reconnect silently if this browser is already authorised */
+  try {
+    await setup();
+    if (music.isAuthorized) await connect();
+  } catch (e) {
+    status.error = (e as Error).message;
+    emit();
+  }
+}
+
+export const apple = { status, engine, init, connect, loadPlaylist, loadLink };

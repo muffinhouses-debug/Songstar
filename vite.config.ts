@@ -1,0 +1,12 @@
+import preact from '@preact/preset-vite';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [preact(), tailwindcss()],
+  server: {
+    host: '127.0.0.1',
+    allowedHosts: ['.obermeierhome.de'],
+    proxy: { '/api': 'http://127.0.0.1:8787' },
+  },
+});
