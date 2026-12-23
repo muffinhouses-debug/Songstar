@@ -1,5 +1,6 @@
-/* Which player a Joy-Con steers. A seat belongs to the physical controller, so it survives
+/* Which player a controller steers. A seat belongs to the physical controller, so it survives
    dropouts and reloads. */
+/* the name dates from when there were only Joy-Cons; kept so seats are not forgotten */
 const KEY = 'songstar-joycon-seats';
 
 /** The remembered seat if it is free, otherwise the lowest free one. */

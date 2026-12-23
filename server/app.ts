@@ -84,7 +84,7 @@ export function createApp(o: Options) {
 
   if (o.dist) {
     app.use(serveStatic({ root: o.dist }));
-    /* /callback and /joycon are handled by the frontend */
+    /* /callback and /controller are handled by the frontend */
     const index = readFileSync(o.dist + '/index.html', 'utf8');
     app.get('*', (c) => c.html(index));
   }

@@ -5,7 +5,9 @@ import { newGame, openSelect, pickChar, play, ready, resultListeners, update } f
 import { buildPool } from '../game/rules';
 import { S } from '../store';
 import { command, type Command } from './commands';
-import { initControllers, listeners, pads, rumble } from './joycon';
+import { initGamepads } from './gamepad';
+import { initJoycons } from './joycon';
+import { listeners, pads, rumble } from './pads';
 import { seatCount } from './seats';
 
 function cycle(player: number, dir: 1 | -1) {
@@ -42,6 +44,11 @@ function run(c: Command) {
 
 const seatOf = (player: number) => player % seatCount();
 
+export function initControllers() {
+  initGamepads();
+  void initJoycons();
+}
+
 export function startControllers() {
   listeners.add((seat, button, held) => {
     const c = command(S, seat, seatCount(), button, held);
@@ -53,5 +60,5 @@ export function startControllers() {
     if (r.reveal && r.ok !== undefined) rumble(seatOf(S.cur), r.ok ? 1 : 3);
     if (r.card && S.phase === 'play') rumble(seatOf(S.cur));
   });
-  void initControllers();
+  initControllers();
 }
