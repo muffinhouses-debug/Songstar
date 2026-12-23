@@ -50,7 +50,7 @@ export async function searchMusicBrainz(q: Query, agent: string): Promise<number
   const query = `recording:${quote(cleanTitle(q.t))} AND artist:${quote(mainArtist(q.a))}`;
   const res = await fetch('https://musicbrainz.org/ws/2/recording?fmt=json&limit=100&query=' + encodeURIComponent(query), {
     headers: { 'User-Agent': agent, Accept: 'application/json' },
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(25_000),
   });
   if (!res.ok) throw new Error('MusicBrainz ' + res.status);
   const body = (await res.json()) as { recordings?: Recording[] };
@@ -61,7 +61,7 @@ export function createYearQueue(db: Db, search: (q: Query) => Promise<number | n
   const waiting = new Map<string, Query>();
   const failures = new Map<string, number>();
   let running = false;
-  const TRIES = 5;
+  const TRIES = 10;
 
   async function work() {
     running = true;
