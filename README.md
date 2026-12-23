@@ -31,20 +31,24 @@ Der Host braucht Premium. Es lassen sich nur eigene oder gemeinsame Playlists la
 
 Im [Apple-Developer-Konto](https://developer.apple.com/account/resources/authkeys/list) einen Key mit „Media Services (MusicKit)“ anlegen, die `.p8`-Datei laden und `APPLE_TEAM_ID`, `APPLE_KEY_ID` und `APPLE_PRIVATE_KEY` setzen.
 
-## Joy-Cons
+## Controller
 
-Chrome oder Edge auf Mac oder Windows. Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen. `/joycon` zeigt, welche Tasten ankommen. Ein Joy-Con gehört zu einer Person; bei mehr Personen als Joy-Cons teilen sie sich reihum.
+Xbox-, PlayStation-, Switch-Pro- und andere Controller per Kabel oder Bluetooth verbinden und eine Taste drücken; dieser erste Druck meldet den Controller nur an. Am zuverlässigsten in Chrome oder Edge. Kennt der Browser die Tasten eines Controllers nicht, steht das im Setup; oft hilft dann dessen Xbox-Modus.
 
-| Taste (quer gehalten) | Wirkung |
+Joy-Cons (Switch 1) gehen nur in Chrome oder Edge auf Mac oder Windows: Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen.
+
+`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu einer Person; bei mehr Personen als Controllern teilen sie sich reihum. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu. Zwei baugleiche Controller (außer Joy-Cons) kann der Browser nicht unterscheiden, sie können nach dem Neuladen vertauscht sein.
+
+| Taste (Joy-Con quer gehalten) | Wirkung |
 |---|---|
-| Stick | Lücke oder Charakter wählen |
+| Stick oder Steuerkreuz | Lücke oder Charakter wählen |
 | Unten | bestätigen, aufdecken, weiter |
-| Oben, SL oder SR | Hitster! rufen |
+| Oben, am Joy-Con auch SL oder SR | Hitster! rufen |
 | Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
 | Rechts | gehalten: Song überspringen |
-| Plus / Minus | Musik an und aus |
+| Plus / Minus, Menü | Musik an und aus |
 
-L/ZL und R/ZR sind nicht belegt.
+Die übrigen Schultertasten sind nicht belegt.
 
 ## Funktionen
 
@@ -56,7 +60,7 @@ L/ZL und R/ZR sind nicht belegt.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
 - **Originaljahre:** MusicBrainz korrigiert Jahre von Remasters und Best-ofs; Unsicheres ist in der Songliste markiert.
-- **Joy-Cons:** Switch-1-Controller per Bluetooth.
+- **Controller:** Xbox, PlayStation, Switch Pro, Joy-Cons (Switch 1) und andere.
 - **Ohne Anmeldung:** Spotify-Playlists als CSV (z. B. von exportify.app), Abspielen per QR-Code oder Link über Spotify oder YouTube.
 
 ## Eigene Charakter-Bilder
@@ -73,7 +77,7 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 | `src/screens`, `src/components` | Oberfläche |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
 | `src/services` | Anmeldung, Playlists und Jahres-Abgleich |
-| `src/input` | Joy-Cons über WebHID |
+| `src/input` | Joy-Cons über WebHID, andere Controller über die Gamepad-API |
 | `server` | Passwort, Apple-Token, Jahreskorrekturen und MusicBrainz (Hono, SQLite) |
 | `src/characters` | Figuren und Tanzanimation |
 | `src/lib` | CSV, Datei-Tags, Speichern im Browser |

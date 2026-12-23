@@ -1,10 +1,9 @@
 import { render } from 'preact';
 import { App } from './app';
 import { startDancing } from './characters/dancer';
-import { startControllers } from './input/controller';
-import { initControllers } from './input/joycon';
+import { initControllers, startControllers } from './input/controller';
 import { mergeFixes, withFix } from './lib/storage';
-import { JoyconTest } from './screens/JoyconTest';
+import { ControllerTest } from './screens/ControllerTest';
 import { apple } from './services/apple';
 import { loadConfig } from './services/config';
 import { spotify } from './services/spotify';
@@ -30,9 +29,9 @@ async function connectServices() {
   await spotify.init(config.spotifyClientId);
 }
 
-if (location.pathname === '/joycon') {
-  render(<JoyconTest />, root);
-  void initControllers();
+if (['/controller', '/joycon'].includes(location.pathname)) {
+  render(<ControllerTest />, root);
+  initControllers();
 } else {
   render(<App />, root);
   startDancing();

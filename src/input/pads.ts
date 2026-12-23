@@ -1,0 +1,118 @@
+/* All connected controllers, whatever they are: presses, long presses, stick steps and seats. */
+import { createSignal } from '../store';
+import { claimSeat, resetSeats } from './seats';
+
+export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'sl' | 'sr' | 'left' | 'right' | 'up' | 'down';
+
+export type Side = 'left' | 'right';
+
+export interface Report {
+  /** Face buttons are named by where they are, not by their letter. */
+  buttons: Set<Button>;
+  /** -1 … 1, up and right are positive. */
+  x: number;
+  y: number;
+}
+
+/** What a kind of controller has to provide. */
+export interface Driver {
+  /** Identifies the controller across dropouts and reloads, as far as possible. */
+  id: string;
+  name: string;
+  buzz(times: number): void;
+  /** Shows the player number on the controller, if it has lights we can set. */
+  light?(seat: number): void;
+  /** Only for a single Joy-Con. */
+  side?: Side;
+}
+
+export interface Pad {
+  driver: Driver;
+  id: string;
+  name: string;
+  /** Fixed player number, starting at 0. */
+  seat: number;
+  /** Shell colour as #rrggbb, once a Joy-Con has told it. */
+  color?: string;
+  held: Set<Button>;
+  x: number;
+  y: number;
+  timers: Map<Button, ReturnType<typeof setTimeout>>;
+  stick: Button | null;
+  repeat?: ReturnType<typeof setInterval>;
+}
+
+export const pads: Pad[] = [];
+export const padSignal = createSignal();
+type Listener = (seat: number, button: Button, held: boolean) => void;
+export const listeners = new Set<Listener>();
+
+const HOLD_MS = 700;
+const REPEAT_MS = 350;
+
+const lights = () => pads.forEach((p) => p.driver.light?.(p.seat));
+const emitButton = (pad: Pad, button: Button, held: boolean) => listeners.forEach((f) => f(pad.seat, button, held));
+
+export function addPad(driver: Driver): Pad {
+  let id = driver.id;
+  while (pads.some((p) => p.id === id)) id += '+';
+  const pad: Pad = { driver, id, name: driver.name, seat: claimSeat(id), held: new Set(), x: 0, y: 0, timers: new Map(), stick: null };
+  pads.push(pad);
+  pads.sort((a, b) => a.seat - b.seat);
+  lights();
+  padSignal.emit();
+  return pad;
+}
+
+export function removePad(pad: Pad) {
+  release(pad);
+  const i = pads.indexOf(pad);
+  if (i >= 0) pads.splice(i, 1);
+  lights();
+  padSignal.emit();
+}
+
+/** Lets go of everything, so no long press or stick repeat outlives the controller. */
+export const release = (pad: Pad) => feed(pad, { buttons: new Set(), x: 0, y: 0 });
+
+/** Takes the current state of a controller and reports what changed. */
+export function feed(pad: Pad, r: Report) {
+  const before = pad.held;
+  const changed = r.buttons.size !== before.size || [...r.buttons].some((b) => !before.has(b)) || Math.abs(r.x - pad.x) > 0.15 || Math.abs(r.y - pad.y) > 0.15;
+  for (const b of before) if (!r.buttons.has(b)) clearTimeout(pad.timers.get(b));
+  for (const b of r.buttons)
+    if (!before.has(b)) {
+      emitButton(pad, b, false);
+      pad.timers.set(b, setTimeout(() => emitButton(pad, b, true), HOLD_MS));
+    }
+  pad.held = r.buttons;
+  /* compared with the last state shown, so slow movements add up instead of getting lost */
+  if (changed) {
+    pad.x = r.x;
+    pad.y = r.y;
+  }
+  /* one step per push of the stick, repeating while it stays there */
+  const dir: Button | null =
+    Math.max(Math.abs(r.x), Math.abs(r.y)) < 0.5 ? null
+    : Math.abs(r.x) > Math.abs(r.y) ? (r.x > 0 ? 'right' : 'left')
+    : r.y > 0 ? 'up' : 'down';
+  if (dir !== pad.stick) {
+    clearInterval(pad.repeat);
+    pad.stick = dir;
+    if (dir) {
+      emitButton(pad, dir, false);
+      pad.repeat = setInterval(() => emitButton(pad, dir, false), REPEAT_MS);
+    }
+  }
+  if (changed) padSignal.emit();
+}
+
+export const rumble = (seat: number, times = 1) => pads.find((p) => p.seat === seat)?.driver.buzz(times);
+
+/** Numbers the connected controllers anew, for when other people or controllers join. */
+export function renumber() {
+  const seats = resetSeats(pads.map((p) => p.id));
+  pads.forEach((p, i) => (p.seat = seats[i]));
+  lights();
+  padSignal.emit();
+}

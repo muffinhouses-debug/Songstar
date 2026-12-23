@@ -1,7 +1,7 @@
 /* What a controller button does, depending on the screen and whose controller it is. */
 import { freeSlots, type GameAction } from '../game/rules';
 import type { State } from '../types';
-import type { Button } from './joycon';
+import type { Button } from './pads';
 
 export type Command =
   | { kind: 'play'; act: GameAction; i?: number }
@@ -10,7 +10,7 @@ export type Command =
   | { kind: 'cycle'; player: number; dir: 1 | -1 }
   | { kind: 'ready'; player: number };
 
-/** Controller p % count steers player p, so two Joy-Cons are enough for any number of players. */
+/** Controller p % count steers player p, so two controllers are enough for any number of players. */
 export const playersOf = (pad: number, padCount: number, players: number) =>
   Array.from({ length: players }, (_, p) => p).filter((p) => p % padCount === pad);
 
