@@ -48,7 +48,8 @@ const Status = ({ busy, error }: { busy: boolean; error: string }) => (
 export function Services() {
   const sp = spotify.status;
   const am = apple.status;
-  if (!sp.available && !am.available) return null;
+  if (!sp.available && !am.available)
+    return <p class="mt-5 mb-0 text-sm opacity-85">Spotify und Apple Music sind auf dem Server noch nicht eingerichtet. Ohne das gibt es nur QR-Codes und Links.</p>;
   return (
     <>
       <span class="mt-5 mb-2 block text-[17px] font-bold">Spotify und Apple Music</span>

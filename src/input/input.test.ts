@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { State } from '../types';
 import { command, playersOf } from './commands';
 import { parseReport } from './joycon';
+import { pickSeat } from './seats';
 
 /* report 0x30 without the id: [timer, battery, right, shared, left, left stick ×3, right stick ×3] */
 function report({ right = 0, shared = 0, left = 0, x = 2048, y = 2048 }) {
@@ -64,5 +65,16 @@ describe('commands', () => {
     expect(command(game(), 0, 2, 'west', false)).toBeNull();
     expect(command(game(), 0, 2, 'west', true)).toEqual({ kind: 'play', act: 'buy' });
     expect(command(game(), 0, 2, 'east', true)).toEqual({ kind: 'play', act: 'skip' });
+  });
+});
+
+describe('seats', () => {
+  it('keeps a controller on its remembered seat', () => {
+    expect(pickSeat('b', { a: 0, b: 1 }, new Set())).toBe(1);
+  });
+
+  it('gives a new controller the lowest free seat, or the next one if its own is taken', () => {
+    expect(pickSeat('c', {}, new Set([0, 2]))).toBe(1);
+    expect(pickSeat('b', { b: 0 }, new Set([0]))).toBe(1);
   });
 });
