@@ -25,6 +25,8 @@ Das `Dockerfile` baut alles in einen Container auf Port 3000. Unter `/data` lieg
 3. Unter „User Management“ die Konten freischalten, die sich anmelden sollen.
 4. Die Client-ID als `SPOTIFY_CLIENT_ID` setzen. Ein Client-Secret braucht es nicht.
 
+Die Anmeldung bleibt im Browser gespeichert. Spotify verlangt nach sechs Monaten eine neue.
+
 Der Host braucht Premium. Es lassen sich nur eigene oder gemeinsame Playlists laden. Spotifys Richtlinien untersagen Spiele, deshalb bleibt die App im Entwicklungsmodus für den privaten Gebrauch.
 
 ### Apple Music einrichten
