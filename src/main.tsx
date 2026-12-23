@@ -7,6 +7,7 @@ import { ControllerTest } from './screens/ControllerTest';
 import { apple } from './services/apple';
 import { loadConfig } from './services/config';
 import { spotify } from './services/spotify';
+import { syncYears } from './services/years';
 import { S, emit } from './store';
 import './styles/app.css';
 
@@ -24,6 +25,8 @@ async function connectServices() {
   } catch {
     /* no backend */
   }
+  /* continue a check that a reload interrupted */
+  void syncYears();
   const config = await loadConfig();
   void apple.init(config.apple);
   await spotify.init(config.spotifyClientId);

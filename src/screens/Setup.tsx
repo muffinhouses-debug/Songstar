@@ -2,13 +2,13 @@ import { importAudio } from '../audio/import';
 import { Avatar } from '../characters/Figure';
 import { CHARS, charName, IMAGE_KINDS, workshopImages } from '../characters/chars';
 import { Button, Details, Panel, PlayIcon, Segmented, UploadIcon } from '../components/ui';
-import { importCSVFiles, newGame, openSelect, removeDeck, setSound, update } from '../game/actions';
+import { importCSVFiles, newGame, openSelect, removeDeck, setSound, toggleDeck, update } from '../game/actions';
 import { buildPool } from '../game/rules';
 import { Services } from '../components/Services';
 import { Controllers } from '../components/Controllers';
 import { spotify } from '../services/spotify';
 import { apple } from '../services/apple';
-import { checkYears, yearStatus } from '../services/years';
+import { recheckYears, yearStatus } from '../services/years';
 import { saveFix } from '../lib/storage';
 import { chipTxt } from '../lib/util';
 import { emit, S } from '../store';
@@ -66,7 +66,7 @@ function Songs() {
     <Details k="songs" summary={`Songliste prüfen und Jahre korrigieren (${rows.length})`}>
       <Note>Falls ein Jahr nicht passt, trag hier das richtige ein. Die Korrektur wird gespeichert und gilt auf allen Geräten.</Note>
       <div class="mb-2 flex flex-wrap items-center gap-2.5">
-        <Button variant="ghost" size="sm" disabled={yearStatus.open > 0 || !rows.length} onClick={() => checkYears(S.decks.filter((d) => d.on).flatMap((d) => d.songs))}>
+        <Button variant="ghost" size="sm" disabled={yearStatus.open > 0 || !rows.length} onClick={() => recheckYears()}>
           Jahre mit MusicBrainz prüfen
         </Button>
         <span class="text-sm opacity-85" role="status">
@@ -115,10 +115,7 @@ function SongSources() {
         {S.decks.map((d, i) => (
           <div key={d.name + i} class="flex items-center gap-3 rounded-[14px] bg-white/10 py-1.5 pr-1.5 pl-3.5">
             <label class="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
-              <input class="size-[22px] flex-none accent-lime" type="checkbox" checked={d.on} onChange={(e) => {
-                const on = e.currentTarget.checked;
-                update(() => (d.on = on));
-              }} />
+              <input class="size-[22px] flex-none accent-lime" type="checkbox" checked={d.on} onChange={(e) => toggleDeck(d, e.currentTarget.checked)} />
               <span><b class="block leading-[1.2]">{d.name}</b><small class="text-[13px] opacity-80">{d.songs.length} Songs · {d.sub}</small></span>
             </label>
             {d.own && <RemoveButton label="Playlist entfernen" onClick={() => removeDeck(i)} />}

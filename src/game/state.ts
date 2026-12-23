@@ -10,8 +10,8 @@ export function freshState(): State {
     roster: [{ name: 'Lena', char: 'disco' }, { name: 'Jonas', char: 'dj' }, { name: 'Mia', char: 'queen' }],
     charNames: {}, open: {}, sel: null, chal: [], placing: null, hsAt: 0, hsNew: null, chips0: 0, cost: 1, target: 7,
     decks: [
-      ...own.map((p) => ({ name: p.name, sub: 'Deine Playlist', on: true, own: true, songs: withFix(p.songs) })),
-      ...BUILTIN_DECKS.map((d) => ({ ...d, on: !own.length, songs: withFix(d.songs) })),
+      ...own.map((p) => ({ name: p.name, sub: 'Deine Playlist', on: p.on !== false, own: true, songs: withFix(p.songs) })),
+      ...BUILTIN_DECKS.map((d) => ({ ...d, on: !own.some((p) => p.on !== false), songs: withFix(d.songs) })),
     ],
     pool: [], players: [], deck: [], cur: 0, mystery: null, slot: null, last: null, earned: false,
     flipped: false, drawn: 0, msg: '', cursor: null, perr: '',

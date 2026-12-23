@@ -5,8 +5,10 @@ import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
 import { saveOwn, saveSettings, withFix } from '../lib/storage';
 import { activate } from '../services/spotify';
+import { syncYears, withKnownYears } from '../services/years';
 import { songsFromCSV } from '../lib/csv';
 import { S, emit } from '../store';
+import type { Deck } from '../types';
 import { GAME, type GameAction, type Result, start } from './rules';
 
 const toTop = () => window.scrollTo({ top: 0 });
@@ -139,7 +141,7 @@ function importText(txt: string, name: string) {
   S.decks.forEach((d) => {
     if (!d.own) d.on = false;
   });
-  S.decks.unshift({ name, sub: 'Deine Playlist', on: true, own: true, songs: withFix(songs) });
+  S.decks.unshift({ name, sub: 'Deine Playlist', on: true, own: true, songs: withKnownYears(withFix(songs.map((s) => ({ ...s, y0: s.y })))) });
   saveOwn(S.decks);
   const miss = songs.filter((s) => !s.y).length;
   const direct = songs.filter((s) => s.u).length;
@@ -156,9 +158,18 @@ export async function importCSVFiles(files: File[]) {
       files.map(async (f) => ({ x: await f.text(), n: f.name.replace(/\.(csv|tsv|txt)$/i, '') })),
     );
     update(() => (S.msg = list.map((o) => importText(o.x, o.n)).join(' ')));
+    void syncYears();
   } catch {
     update(() => (S.msg = 'Die Datei konnte nicht gelesen werden.'));
   }
+}
+
+export function toggleDeck(d: Deck, on: boolean) {
+  update(() => {
+    d.on = on;
+    saveOwn(S.decks);
+  });
+  void syncYears();
 }
 
 export function removeDeck(i: number) {
@@ -168,4 +179,5 @@ export function removeDeck(i: number) {
     saveOwn(S.decks);
     S.msg = '';
   });
+  void syncYears();
 }

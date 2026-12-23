@@ -67,6 +67,28 @@ it('looks songs up one after another and caches the answer', async () => {
   expect(search).toHaveBeenCalledTimes(1);
 });
 
+it('drops songs a client no longer asks for, but not those of others', async () => {
+  const seen: string[] = [];
+  const ask = createYearQueue(db(), async (q) => (seen.push(q.t), 1999), 5);
+  const list = (p: string) => [1, 2, 3].map((n) => ({ t: p + n, a: 'x' }));
+  ask(list('old'), 'one');
+  ask(list('other'), 'two');
+  ask(list('new'), 'one');
+  await vi.waitFor(() => expect(seen).toHaveLength(7));
+  await new Promise((r) => setTimeout(r, 30));
+  expect([...seen].sort()).toEqual(['new1', 'new2', 'new3', 'old1', 'other1', 'other2', 'other3']);
+});
+
+it('reports a song as failed after giving up', async () => {
+  const search = vi.fn(async () => { throw new Error('503'); });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const ask = createYearQueue(db(), search, 0);
+  ask([{ t: 'a', a: 'b' }]);
+  await vi.waitFor(() => expect(search).toHaveBeenCalledTimes(10));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(ask([{ t: 'a', a: 'b' }])[0]).toMatchObject({ pending: false, failed: true });
+});
+
 it('signs an Apple token from a key pasted into one line', () => {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;

@@ -61,7 +61,7 @@ Die übrigen Schultertasten sind nicht belegt.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
-- **Originaljahre:** MusicBrainz korrigiert Jahre von Remasters und Best-ofs; Unsicheres ist in der Songliste markiert.
+- **Originaljahre:** MusicBrainz korrigiert im Hintergrund die Jahre der gewählten Playlist (Remasters, Best-ofs) und merkt sich die Ergebnisse; Unsicheres ist in der Songliste markiert.
 - **Controller:** Xbox, PlayStation, Switch Pro, Joy-Cons (Switch 1) und andere.
 - **Ohne Anmeldung:** Spotify-Playlists als CSV (z. B. von exportify.app), Abspielen per QR-Code oder Link über Spotify oder YouTube.
 

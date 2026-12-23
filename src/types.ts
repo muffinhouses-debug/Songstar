@@ -16,6 +16,8 @@ export interface Song {
   isrc?: string;
   /** Year the service reported, before MusicBrainz or a correction. */
   y0?: number | null;
+  /** Year MusicBrainz gave, null if it does not know the song, missing until it was asked. */
+  mb?: number | null;
   /** True when the year could not be confirmed. */
   check?: boolean;
 }

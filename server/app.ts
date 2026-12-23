@@ -74,10 +74,10 @@ export function createApp(o: Options) {
   });
 
   app.post('/api/years', async (c) => {
-    const { songs } = await c.req.json<{ songs: Query[] }>();
+    const { songs, client = '' } = await c.req.json<{ songs: Query[]; client?: string }>();
     const valid = (s: Query) => typeof s?.t === 'string' && typeof s?.a === 'string' && s.t.length + s.a.length < 500;
-    if (!Array.isArray(songs) || songs.length > 1000 || !songs.every(valid)) return c.json({ error: 'invalid' }, 400);
-    return c.json({ results: ask(songs) });
+    if (typeof client !== 'string' || client.length > 100 || !Array.isArray(songs) || songs.length > 1000 || !songs.every(valid)) return c.json({ error: 'invalid' }, 400);
+    return c.json({ results: ask(songs, client) });
   });
 
   app.all('/api/*', (c) => c.json({ error: 'not found' }, 404));
