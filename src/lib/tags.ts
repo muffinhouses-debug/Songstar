@@ -1,9 +1,25 @@
-/* Reads title, artist and year from audio files (ID3, MP4, Vorbis comments). */
+/* Reads title, artist, year, genre and the cover from audio files (ID3, MP4, FLAC, Vorbis comments). */
 export interface Tags {
   t?: string;
   a?: string;
   y?: number | null;
+  g?: string;
+  /** Embedded cover, only when asked for. */
+  pic?: Blob;
 }
+
+/* ID3v1 genre numbers, still used inside ID3v2 as "(17)" */
+const GENRES = ('Blues|Classic Rock|Country|Dance|Disco|Funk|Grunge|Hip-Hop|Jazz|Metal|New Age|Oldies|Other|Pop|R&B|Rap|Reggae|Rock|Techno|Industrial|Alternative|Ska|Death Metal|Pranks|Soundtrack|Euro-Techno|Ambient|Trip-Hop|Vocal|Jazz+Funk|Fusion|Trance|Classical|Instrumental|Acid|House|Game|Sound Clip|Gospel|Noise|Alternative Rock|Bass|Soul|Punk|Space|Meditative|Instrumental Pop|Instrumental Rock|Ethnic|Gothic|Darkwave|Techno-Industrial|Electronic|Pop-Folk|Eurodance|Dream|Southern Rock|Comedy|Cult|Gangsta|Top 40|Christian Rap|Pop/Funk|Jungle|Native American|Cabaret|New Wave|Psychedelic|Rave|Showtunes|Trailer|Lo-Fi|Tribal|Acid Punk|Acid Jazz|Polka|Retro|Musical|Rock & Roll|Hard Rock').split('|');
+
+/** "(17)", "17", "(17)Rock" or "Rock; Pop" become one readable genre. */
+export function genreOf(v: string | undefined) {
+  if (!v) return undefined;
+  const m = v.trim().match(/^\(?(\d{1,3})\)?(.*)$/);
+  const name = m ? m[2].trim() || GENRES[+m[1]] : v;
+  return name?.split(/[;/,]|\u0000/)[0].trim() || undefined;
+}
+
+const picture = (data: Uint8Array, mime: string) => new Blob([data.slice()], { type: mime || 'image/jpeg' });
 
 const td = (b: Uint8Array, enc: string) => {
   try {
@@ -42,7 +58,7 @@ function id3parts(b: Uint8Array) {
   return s.replace(/\uFEFF/g, '').split('\u0000').map((v) => v.trim());
 }
 
-async function readID3(f: Blob): Promise<Tags | null> {
+async function readID3(f: Blob, wantPic = false): Promise<Tags | null> {
   const h = await rd(f, 0, 10);
   if (h.length < 10 || h[0] !== 73 || h[1] !== 68 || h[2] !== 51) return null;
   const v = h[3];
@@ -53,6 +69,7 @@ async function readID3(f: Blob): Promise<Tags | null> {
   let p = 0;
   if (fl & 64) p = v === 4 ? ss(d, 0) : 4 + u32(d, 0);
   const o: Record<string, string> = {};
+  let pic: Blob | undefined;
   const il = v === 2 ? 3 : 4;
   const hl = v === 2 ? 6 : 10;
   while (p + hl <= d.length) {
@@ -66,6 +83,25 @@ async function readID3(f: Blob): Promise<Tags | null> {
       if (ff & 2) b = unsync(b);
       if (ff & 1) b = b.subarray(4);
     }
+    if (wantPic && !pic && (id === 'APIC' || id === 'PIC')) {
+      /* encoding, mime (or a 3-letter format in v2.2), picture type, description, data */
+      const enc = b[0];
+      let q = 1;
+      let mime = '';
+      if (id === 'PIC') {
+        mime = 'image/' + td(b.subarray(1, 4), 'latin1').toLowerCase().replace('jpg', 'jpeg');
+        q = 4;
+      } else {
+        const z = b.indexOf(0, 1);
+        mime = td(b.subarray(1, z), 'latin1');
+        q = z + 1;
+      }
+      q++;
+      const wide = enc === 1 || enc === 2;
+      while (q < b.length && !(b[q] === 0 && (!wide || b[q + 1] === 0))) q += wide ? 2 : 1;
+      q += wide ? 2 : 1;
+      if (q < b.length) pic = picture(b.subarray(q), mime);
+    }
     if (id === 'TXXX') {
       const pr = id3parts(b);
       if (/ORIGINAL ?(YEAR|DATE)|ORIGYEAR/.test((pr[0] || '').toUpperCase())) o.ORIG = pr.slice(1).join('');
@@ -76,6 +112,8 @@ async function readID3(f: Blob): Promise<Tags | null> {
     t: o.TIT2 || o.TT2,
     a: o.TPE1 || o.TP1 || o.TPE2 || o.TP2,
     y: yearOf(o.TDOR || o.TORY || o.TOR || o.ORIG) || yearOf(o.TDRC || o.TYER || o.TYE || o.TDRL),
+    g: genreOf(o.TCON || o.TCO),
+    pic,
   };
 }
 
@@ -109,6 +147,7 @@ async function readMP4(f: Blob): Promise<Tags | null> {
   }
   if (!moov) return null;
   const r: Record<string, string> = {};
+  let cover: Blob | undefined;
   const walk = (b: Uint8Array, s: number, e: number) => {
     let p = s;
     while (p + 8 <= e) {
@@ -117,15 +156,19 @@ async function readMP4(f: Blob): Promise<Tags | null> {
       if (sz < 8 || p + sz > e) break;
       if (ty === 'moov' || ty === 'udta' || ty === 'ilst') walk(b, p + 8, p + sz);
       else if (ty === 'meta') walk(b, p + 12, p + sz);
-      else if (['©nam', '©ART', 'aART', '©day'].includes(ty) && p + 24 <= e && fourcc(b, p + 12) === 'data') {
+      else if (['©nam', '©ART', 'aART', '©day', '©gen'].includes(ty) && p + 24 <= e && fourcc(b, p + 12) === 'data') {
         const dz = u32(b, p + 8);
         r[ty] = td(b.subarray(p + 24, p + 8 + dz), 'utf-8').trim();
+      } else if (ty === 'gnre' && p + 26 <= e && fourcc(b, p + 12) === 'data') r.gnre = String(((b[p + 24] << 8) | b[p + 25]) - 1);
+      else if (ty === 'covr' && !cover && p + 24 <= e && fourcc(b, p + 12) === 'data') {
+        const dz = u32(b, p + 8);
+        cover = picture(b.subarray(p + 24, p + 8 + dz), b[p + 19] === 14 ? 'image/png' : 'image/jpeg');
       }
       p += sz;
     }
   };
   walk(moov, 0, moov.length);
-  return { t: r['©nam'], a: r['©ART'] || r.aART, y: yearOf(r['©day']) };
+  return { t: r['©nam'], a: r['©ART'] || r.aART, y: yearOf(r['©day']), g: genreOf(r['©gen'] || r.gnre), pic: cover };
 }
 
 function vorbis(b: Uint8Array, p: number): Tags | null {
@@ -148,24 +191,40 @@ function vorbis(b: Uint8Array, p: number): Tags | null {
     t: r.TITLE,
     a: r.ARTIST || r.ALBUMARTIST,
     y: yearOf(r.ORIGINALDATE || r.ORIGINALYEAR) || yearOf(r.DATE || r.YEAR),
+    g: genreOf(r.GENRE),
   };
 }
 
-async function readFLAC(f: Blob): Promise<Tags | null> {
+/* FLAC picture block, also base64 inside Ogg comments: big-endian type, mime, description, size, data */
+function flacPicture(b: Uint8Array): Blob | undefined {
+  let p = 4;
+  const ml = u32(b, p);
+  const mime = td(b.subarray(p + 4, p + 4 + ml), 'latin1');
+  p += 4 + ml;
+  p += 4 + u32(b, p) + 16;
+  const n = u32(b, p);
+  return p + 4 + n <= b.length ? picture(b.subarray(p + 4, p + 4 + n), mime) : undefined;
+}
+
+async function readFLAC(f: Blob, wantPic = false): Promise<Tags | null> {
   const h = await rd(f, 0, 4);
   if (td(h, 'latin1') !== 'fLaC') return null;
   let o = 4;
+  let tags: Tags | null = null;
   for (let i = 0; i < 64; i++) {
     const bh = await rd(f, o, 4);
     if (bh.length < 4) break;
     const last = bh[0] & 128;
     const ty = bh[0] & 127;
     const len = (bh[1] << 16) | (bh[2] << 8) | bh[3];
-    if (ty === 4) return vorbis(await rd(f, o + 4, len), 0);
+    if (ty === 4) {
+      tags = vorbis(await rd(f, o + 4, len), 0);
+      if (!wantPic) return tags;
+    } else if (ty === 6 && wantPic && len < 16e6) return { ...tags, pic: flacPicture(await rd(f, o + 4, len)) };
     o += 4 + len;
     if (last) break;
   }
-  return null;
+  return tags;
 }
 
 async function readOGG(f: Blob): Promise<Tags | null> {
@@ -196,7 +255,21 @@ export function fromName(n: string) {
   return pr.length >= 2 ? { a: pr[0].trim(), t: pr.slice(1).join(' - ').trim(), y } : { t: s, a: '', y };
 }
 
-export async function readTags(f: File): Promise<{ t: string; a: string; y: number | null }> {
+/** The embedded cover of a file, read only when a card is revealed. */
+export async function readCover(f: File): Promise<Blob | null> {
+  try {
+    const id3 = await readID3(f, true);
+    if (id3?.pic) return id3.pic;
+    const e = f.name.toLowerCase().split('.').pop()!;
+    if (e === 'flac') return (await readFLAC(f, true))?.pic || null;
+    if (/^(m4a|mp4|aac)$/.test(e)) return (await readMP4(f))?.pic || null;
+  } catch {
+    /* no readable cover */
+  }
+  return null;
+}
+
+export async function readTags(f: File): Promise<{ t: string; a: string; y: number | null; g?: string }> {
   let r: Tags | null = null;
   try {
     r = await readID3(f);
@@ -208,11 +281,13 @@ export async function readTags(f: File): Promise<{ t: string; a: string; y: numb
         : /^(ogg|oga|opus)$/.test(e) ? await readOGG(f)
         : e === 'mp3' ? await readV1(f)
         : null;
-      if (x && (x.t || x.y)) r = { t: r?.t || x.t, a: r?.a || x.a, y: r?.y || x.y };
+      if (x && (x.t || x.y)) r = { t: r?.t || x.t, a: r?.a || x.a, y: r?.y || x.y, g: r?.g || x.g };
     }
   } catch {
     /* unreadable tags: fall back to the file name */
   }
   const n = fromName(f.name);
-  return { t: r?.t || n.t, a: r?.a || n.a || 'Unbekannt', y: r?.y || n.y || null };
+  const out: { t: string; a: string; y: number | null; g?: string } = { t: r?.t || n.t, a: r?.a || n.a || 'Unbekannt', y: r?.y || n.y || null };
+  if (r?.g) out.g = r.g;
+  return out;
 }

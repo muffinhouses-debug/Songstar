@@ -14,7 +14,7 @@ export function freshState(): State {
       ...BUILTIN_DECKS.map((d) => ({ ...d, on: !own.some((p) => p.on !== false), songs: withFix(d.songs) })),
     ],
     pool: [], players: [], deck: [], cur: 0, mystery: null, slot: null, last: null, earned: false,
-    flipped: false, drawn: 0, msg: '', cursor: null, perr: '',
+    flipped: false, drawn: 0, msg: '', cursor: null, perr: '', peek: null, log: [], endTab: 'podium', statFor: null,
     ...loadSettings(),
   };
 }

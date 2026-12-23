@@ -43,7 +43,7 @@ Joy-Cons (Switch 1) gehen nur in Chrome oder Edge auf Mac oder Windows: Die klei
 
 | Taste (Joy-Con quer gehalten) | Wirkung |
 |---|---|
-| Stick oder Steuerkreuz | Lücke oder Charakter wählen |
+| Stick oder Steuerkreuz | Lücke, Jahreskiste oder Charakter wählen (auf der Tastatur: Pfeile, Enter) |
 | Unten | bestätigen, aufdecken, weiter |
 | Oben, am Joy-Con auch SL oder SR | Hitster! rufen |
 | Links | Titel gewusst (+1 Chip), gehalten: Karte holen |

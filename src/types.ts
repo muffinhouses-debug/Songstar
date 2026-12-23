@@ -20,6 +20,10 @@ export interface Song {
   mb?: number | null;
   /** True when the year could not be confirmed. */
   check?: boolean;
+  /** Cover art of a streamed song (local files carry theirs in the tags). */
+  img?: string;
+  /** Genre from the file tags. */
+  g?: string;
 }
 
 export type PoolSong = Song & { y: number; pl: string };
@@ -58,6 +62,17 @@ export interface LastReveal {
   thief?: number | null;
 }
 
+/** One turn, kept for the statistics after the game. */
+export interface TurnLog {
+  p: number;
+  song: number;
+  how: 'guess' | 'buy' | 'skip';
+  ok: boolean;
+  chal?: { pi: number; ok: boolean }[];
+  thief?: number | null;
+  earned?: boolean;
+}
+
 export type Phase = 'setup' | 'select' | 'play' | 'reveal' | 'draw' | 'end';
 export type Fx = 'normal' | 'rev' | 'up' | 'down';
 
@@ -79,7 +94,8 @@ export interface State {
   roster: RosterEntry[];
   charNames: Record<string, string>;
   open: Record<string, boolean>;
-  sel: { i: number; ready: boolean[] } | null;
+  /** Character select: who is choosing, who is ready, and the tile under the mouse (a preview). */
+  sel: { i: number; ready: boolean[]; hover?: string | null } | null;
   chal: Challenge[];
   placing: number | null;
   hsAt: number;
@@ -101,6 +117,13 @@ export interface State {
   msg: string;
   /** Gap highlighted by a controller while calling HITSTER!. */
   cursor: number | null;
+  /** Card of the active timeline being looked at while browsing. */
+  peek: number | null;
+  /** Every turn of the current game, for the statistics. */
+  log: TurnLog[];
+  /** Tab of the end screen and the player opened in the statistics. */
+  endTab: 'podium' | 'stats';
+  statFor: number | null;
   /** Why a streamed song could not be played. */
   perr: string;
 }

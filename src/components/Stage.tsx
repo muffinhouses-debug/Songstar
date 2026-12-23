@@ -22,6 +22,25 @@ export const PlayerBar = () => (
   </div>
 );
 
+/** Header of the game screens: who is on the move, and everyone's score in small. */
+export const Head = () => (
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="grid">
+      <span class="text-sm font-semibold opacity-80">Am Zug</span>
+      <h1 class="text-[clamp(32px,5vw,52px)]">{S.players[S.cur].name}</h1>
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      {S.players.map((p, i) => (
+        <div key={i} class={`flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-[13px] ${i === S.cur ? 'bg-white text-dark' : 'bg-white/14'}`} title={p.name}>
+          <Avatar id={p.char} cls="sm" />
+          <b class="max-w-[9ch] truncate">{p.name}</b>
+          <span class="flex items-center gap-1 whitespace-nowrap opacity-85">{p.cards.length}/{S.target}<i class="ml-1 inline-block size-3 rounded-full border-2 border-dotted border-dark bg-lime" aria-hidden="true" />{p.chips}<span class="sr-only"> Chips</span></span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 export const Turn = () => (
   <div class="relative grid">
     <span class="text-sm font-semibold opacity-80">Am Zug</span>

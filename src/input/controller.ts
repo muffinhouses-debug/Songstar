@@ -28,7 +28,7 @@ function start() {
   else newGame(false);
 }
 
-function run(c: Command) {
+export function run(c: Command) {
   switch (c.kind) {
     case 'play': return play(c.act, c.i);
     case 'cursor': return update(() => (S.cursor = c.i));

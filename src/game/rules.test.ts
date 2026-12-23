@@ -97,3 +97,29 @@ it('deals one card per player and a mystery card', () => {
   expect(S.players.map((p) => [p.name, p.cards.length, p.chips])).toEqual([['Person 1', 1, 1], ['Bo', 1, 1]]);
   expect(S.deck).toHaveLength(1);
 });
+
+describe('browsing and the game log', () => {
+  it('looks at a card without choosing a gap, and choosing a gap ends the look', () => {
+    const S = game({ peek: null, log: [] });
+    GAME.slot(S, 1);
+    expect(GAME.peek(S, 0)).toEqual({});
+    expect([S.slot, S.peek]).toEqual([null, 0]);
+    expect(GAME.peek(S, 5)).toBeNull();
+    GAME.slot(S, 0);
+    expect([S.slot, S.peek]).toEqual([0, null]);
+  });
+
+  it('logs guesses, HITSTER! calls, bought and skipped cards and named titles', () => {
+    const S = game({ mystery: 4, log: [] });
+    GAME.slot(S, 0);
+    GAME.hitster(S, 1);
+    GAME.slot(S, 1);
+    GAME.lock(S);
+    GAME.earn(S);
+    expect(S.log).toEqual([{ p: 0, song: 4, how: 'guess', ok: false, chal: [{ pi: 1, ok: true }], thief: 1, earned: true }]);
+    const T = game({ log: [] });
+    GAME.skip(T);
+    GAME.buy(T);
+    expect(T.log!.map((e) => e.how)).toEqual(['skip', 'buy']);
+  });
+});

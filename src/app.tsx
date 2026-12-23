@@ -1,5 +1,7 @@
 import { Button } from './components/ui';
-import { toSetup, update } from './game/actions';
+import { play, toSetup, update } from './game/actions';
+import { browse, placeStep } from './input/commands';
+import { run } from './input/controller';
 import { Draw } from './screens/Draw';
 import { End } from './screens/End';
 import { Play } from './screens/Play';
@@ -12,6 +14,20 @@ const SCREENS = { setup: Setup, select: Select, play: Play, reveal: Reveal, draw
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.phase === 'select') update(() => (S.phase = 'setup'));
+  /* arrows and Enter browse the record crates like a controller stick */
+  const el = e.target as HTMLElement;
+  if (S.phase !== 'play' || el.closest?.('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+  if (dir) {
+    const c = S.placing !== null ? placeStep(S, dir) : browse(S, dir);
+    if (c) run(c);
+    e.preventDefault();
+  } else if (e.key === 'Enter' && !el.closest?.('button, a')) {
+    if (S.placing !== null) {
+      if (S.cursor !== null) play('slot', S.cursor);
+    } else if (S.slot !== null) play('lock');
+    e.preventDefault();
+  }
 });
 
 export function App() {

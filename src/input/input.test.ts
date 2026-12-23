@@ -66,7 +66,11 @@ describe('commands', () => {
 
   it('lets only the active player choose and lock', () => {
     expect(command(game(), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 0 });
-    expect(command(game({ slot: 0 }), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
+    /* from a gap the stick lands on the card next to it, and from there on the next gap */
+    expect(command(game({ slot: 0 }), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'peek', i: 0 });
+    expect(command(game({ slot: null, peek: 0 }), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
+    expect(command(game({ slot: null, peek: 0 }), 0, 2, 'left', false)).toEqual({ kind: 'play', act: 'slot', i: 0 });
+    expect(command(game({ slot: null, peek: 0 }), 0, 2, 'south', false)).toBeNull();
     expect(command(game(), 1, 2, 'right', false)).toBeNull();
     expect(command(game({ slot: 0 }), 0, 2, 'south', false)).toEqual({ kind: 'play', act: 'lock' });
     expect(command(game({ slot: 0 }), 1, 2, 'south', false)).toBeNull();

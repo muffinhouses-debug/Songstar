@@ -138,14 +138,6 @@ const RemoveButton = ({ label, onClick }: { label: string; onClick: () => void }
   <button class="size-11 flex-none rounded-xl border-0 bg-white/18 text-[22px] text-white" aria-label={label} onClick={onClick}>×</button>
 );
 
-function addPlayer() {
-  const used = new Set(S.roster.map((r) => r.char));
-  const free = CHARS.find((c) => !used.has(c.id));
-  update(() => S.roster.push({ name: '', char: free ? free.id : CHARS[0].id }));
-  const id = 'p' + (S.roster.length - 1);
-  requestAnimationFrame(() => document.getElementById(id)?.focus());
-}
-
 function Workshop() {
   return (
     <Details k="werk" summary="Charakter-Werkstatt: eigene Bilder testen">
@@ -183,26 +175,8 @@ function Workshop() {
 }
 
 function TimelineSettings() {
-  const n = S.roster.length;
   return (
     <>
-      <Label>Mitspielende ({n})</Label>
-      <div class="grid gap-2">
-        {S.roster.map((r, i) => (
-          <div key={i}>
-            <div class="flex gap-2">
-              <button class="avbtn" aria-label={`Charakter für ${r.name || 'Person ' + (i + 1)} wählen`} onClick={() => openSelect(i)}><Avatar id={r.char} /></button>
-              <input class="h-12 flex-1 rounded-[14px] border-2 border-transparent bg-white px-3.5 text-base text-dark" id={'p' + i} value={r.name} maxLength={16} aria-label={`Name ${i + 1}`} onInput={(e) => {
-                r.name = e.currentTarget.value;
-                emit();
-              }} />
-              {n > 2 && <RemoveButton label="Entfernen" onClick={() => update(() => S.roster.splice(i, 1))} />}
-            </div>
-            <div class="mt-0.5 ml-[60px] text-[13px] opacity-80">{charName(r.char)}</div>
-          </div>
-        ))}
-      </div>
-      {n < Math.min(6, CHARS.length) && <Button variant="ghost" size="sm" class="mt-2.5" onClick={addPlayer}>+ Person hinzufügen</Button>}
       <Workshop />
       <Label>Karten zum Sieg</Label>
       <Segmented options={[5, 7, 10].map((v) => [v, `${v} Karten`])} value={S.target} onPick={set('target')} />
@@ -238,7 +212,7 @@ function StartButton() {
   return (
     <>
       <Button id="startbtn" class="mt-[22px] w-full" disabled={disabled} onClick={() => (timeline ? openSelect(0) : newGame(false))}>
-        <PlayIcon />{timeline ? 'Zur Charakterauswahl · ' : 'Spiel starten · '}{pool.length} Songs
+        <PlayIcon />{timeline ? 'Weiter zur Spielerauswahl · ' : 'Spiel starten · '}{pool.length} Songs
       </Button>
       {notes.length > 0 && <Note>{notes.join(' ')}</Note>}
     </>
