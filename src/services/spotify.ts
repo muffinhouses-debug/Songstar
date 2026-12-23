@@ -34,6 +34,14 @@ function store(t: Token | null) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
+function load(): Token | null {
+  try {
+    return JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
 const base64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 async function login() {
@@ -46,28 +54,49 @@ async function login() {
   );
 }
 
+/** Spotify no longer accepts the refresh token: expired after six months, or access was revoked. */
+class SignInExpired extends Error {}
+
 async function requestToken(params: Record<string, string>) {
-  const res = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: clientId, ...params }) });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.error_description || 'Anmeldung fehlgeschlagen');
+  let res: Response;
+  try {
+    res = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: clientId, ...params }) });
+  } catch {
+    throw new Error('Spotify ist gerade nicht erreichbar.');
+  }
+  const body = await res.json().catch(() => ({}));
+  if (body.error === 'invalid_grant') throw new SignInExpired('Die Spotify-Anmeldung ist abgelaufen. Bitte melde dich neu an.');
+  if (!res.ok || !body.access_token) throw new Error(body.error_description || 'Spotify antwortet mit Fehler ' + res.status);
   store({ access: body.access_token, refresh: body.refresh_token || params.refresh_token, until: Date.now() + (body.expires_in - 60) * 1000 });
 }
 
-let refreshing: Promise<void> | null = null;
-
-async function accessToken() {
-  if (!token) throw new Error('Nicht bei Spotify angemeldet.');
-  if (Date.now() > token.until) {
-    refreshing ||= requestToken({ grant_type: 'refresh_token', refresh_token: token.refresh }).finally(() => (refreshing = null));
+/* Each refresh can replace the refresh token, so tabs take turns and pick up what another tab stored. */
+const refresh = () =>
+  navigator.locks.request(TOKEN_KEY, async () => {
+    token = load();
+    status.connected = !!token;
+    if (!token || Date.now() <= token.until) return;
     try {
-      await refreshing;
+      await requestToken({ grant_type: 'refresh_token', refresh_token: token.refresh });
     } catch (e) {
-      store(null);
-      emit();
+      /* any other failure is temporary and must not sign the user out */
+      if (e instanceof SignInExpired) store(null);
       throw e;
     }
+  });
+
+let refreshing: Promise<void> | null = null;
+
+export async function accessToken() {
+  if (token && Date.now() > token.until) {
+    refreshing ||= refresh().finally(() => {
+      refreshing = null;
+      emit();
+    });
+    await refreshing;
   }
-  return token!.access;
+  if (!token) throw new Error('Nicht bei Spotify angemeldet.');
+  return token.access;
 }
 
 async function api(path: string, init: RequestInit = {}) {
@@ -146,7 +175,15 @@ function loadSdk() {
   if (player) return;
   const w = window as any;
   w.onSpotifyWebPlaybackSDKReady = () => {
-    player = new w.Spotify.Player({ name: 'Songstar', volume: 0.8, getOAuthToken: (cb: (t: string) => void) => accessToken().then(cb) });
+    player = new w.Spotify.Player({
+      name: 'Songstar',
+      volume: 0.8,
+      getOAuthToken: (cb: (t: string) => void) =>
+        accessToken().then(cb, (e: Error) => {
+          status.error = e.message;
+          emit();
+        }),
+    });
     player.addListener('ready', (e: { device_id: string }) => {
       deviceId = e.device_id;
       status.ready = true;
@@ -214,11 +251,7 @@ async function init(id: string | null) {
   if (!id) return;
   clientId = id;
   status.available = true;
-  try {
-    token = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
-  } catch {
-    token = null;
-  }
+  token = load();
   status.connected = !!token;
   const back = location.pathname === '/callback';
   const query = new URLSearchParams(location.search);
@@ -229,6 +262,8 @@ async function init(id: string | null) {
     if (back && code && verifier) {
       await requestToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: verifier });
       sessionStorage.removeItem(VERIFIER_KEY);
+      /* ask the browser not to evict the sign-in when storage runs low */
+      void navigator.storage?.persist?.().catch(() => {});
       S.play = 'game';
     } else if (back && query.get('error')) throw new Error('Anmeldung bei Spotify abgebrochen.');
     if (!token) return;
