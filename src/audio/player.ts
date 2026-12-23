@@ -13,6 +13,8 @@ export type Source = 'file' | 'spotify' | 'apple';
 /** What the game needs from a streaming service. */
 export interface Engine {
   ready(): boolean;
+  /** Looks up a song that has no id for this service yet; throws if there is none. */
+  resolve(song: Song): Promise<void>;
   play(song: Song, start: number): Promise<void>;
   toggle(): void;
   pause(): void;
@@ -30,6 +32,9 @@ export function sourceOf(s: Song): Source | null {
   if (S.play !== 'game') return null;
   if (s.am && engines.apple.ready()) return 'apple';
   if (spotifyUri(s) && engines.spotify.ready()) return 'spotify';
+  /* built-in decks and CSV imports have no id: search for them */
+  if (engines.spotify.ready()) return 'spotify';
+  if (engines.apple.ready()) return 'apple';
   return null;
 }
 
@@ -59,7 +64,10 @@ export async function playId(id: number, fx?: Fx) {
   streamId = id;
   S.aerr = false;
   try {
-    await stream.play(s, startPosition(s.dur || 0));
+    const engine = stream;
+    await engine.resolve(s);
+    if (streamId !== id || stream !== engine) return;
+    await engine.play(s, startPosition(s.dur || 0));
   } catch (e) {
     if (streamId !== id) return;
     S.aerr = true;

@@ -5,6 +5,7 @@ import { audioSignal } from '../audio/signal';
 import { S, emit } from '../store';
 import type { Song } from '../types';
 import { addDeck, type Playlist } from './library';
+import { pickMatch, searchArtist, searchTitle } from './match';
 
 const TOKEN_KEY = 'songstar-spotify-v1';
 const VERIFIER_KEY = 'songstar-spotify-verifier';
@@ -175,6 +176,15 @@ const time = () => (state ? state.position + (state.paused ? 0 : (Date.now() - s
 
 const engine: Engine = {
   ready: () => status.connected && status.ready,
+  async resolve(song) {
+    if (spotifyUri(song)) return;
+    const q = `track:${searchTitle(song.t)} artist:${searchArtist(song.a)}`;
+    const body = await api('/search?type=track&limit=10&q=' + encodeURIComponent(q));
+    const hit = pickMatch(song, body.tracks.items as any[], (t) => ({ t: t.name, artists: t.artists.map((a: any) => a.name).join(', ') }));
+    if (!hit) throw new Error('Spotify findet diesen Song nicht.');
+    song.sp = hit.uri;
+    song.dur = Math.round(hit.duration_ms / 1000);
+  },
   async play(song, start) {
     state = null;
     await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {

@@ -4,6 +4,7 @@ import { audioSignal } from '../audio/signal';
 import { emit } from '../store';
 import type { Song } from '../types';
 import { addDeck, type Playlist } from './library';
+import { pickMatch, searchArtist, searchTitle } from './match';
 
 const status = { available: false, connected: false, busy: false, error: '', playlists: [] as Playlist[] };
 let music: any = null;
@@ -124,6 +125,15 @@ function loadLink(link: { storefront: string; id: string }) {
 
 const engine: Engine = {
   ready: () => status.connected && !!music,
+  async resolve(song) {
+    if (song.am) return;
+    const term = `${searchTitle(song.t)} ${searchArtist(song.a)}`;
+    const res = await music.api.music('/v1/catalog/{{storefrontId}}/search', { term, types: 'songs', limit: 10 });
+    const hit = pickMatch(song, (res.data.results.songs?.data || []) as any[], (s) => ({ t: s.attributes.name, artists: s.attributes.artistName }));
+    if (!hit) throw new Error('Apple Music findet diesen Song nicht.');
+    song.am = hit.id;
+    song.dur = Math.round((hit.attributes.durationInMillis || 0) / 1000);
+  },
   async play(song, start) {
     await music.setQueue({ song: song.am });
     await music.play();
