@@ -43,12 +43,12 @@ Joy-Cons (Switch 1) gehen nur in Chrome oder Edge auf Mac oder Windows: Die klei
 |---|---|
 | Stick oder Steuerkreuz | Lücke oder Charakter wählen |
 | Unten | bestätigen, aufdecken, weiter |
-| Oben | Hitster! rufen |
+| Oben, am Joy-Con auch SL oder SR | Hitster! rufen |
 | Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
 | Rechts | gehalten: Song überspringen |
 | Plus / Minus, Menü | Musik an und aus |
 
-Die Schultertasten sind nicht belegt.
+Die übrigen Schultertasten sind nicht belegt.
 
 ## Funktionen
 

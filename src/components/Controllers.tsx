@@ -9,7 +9,7 @@ import { Button } from './ui';
 export const LEGEND: [string, string][] = [
   ['Stick oder Steuerkreuz', 'Lücke oder Charakter wählen'],
   ['Untere Taste', 'bestätigen, aufdecken, weiter'],
-  ['Obere Taste', 'Hitster! rufen'],
+  ['Obere Taste, Joy-Con auch SL / SR', 'Hitster! rufen'],
   ['Linke Taste', 'Titel gewusst (+1 Chip), gehalten: Karte holen'],
   ['Rechte Taste', 'gehalten: Song überspringen'],
   ['Plus / Minus, Menü', 'Musik an und aus'],

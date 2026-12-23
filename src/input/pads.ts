@@ -2,7 +2,9 @@
 import { createSignal } from '../store';
 import { claimSeat, resetSeats } from './seats';
 
-export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'left' | 'right' | 'up' | 'down';
+export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'sl' | 'sr' | 'left' | 'right' | 'up' | 'down';
+
+export type Side = 'left' | 'right';
 
 export interface Report {
   /** Face buttons are named by where they are, not by their letter. */
@@ -20,6 +22,8 @@ export interface Driver {
   buzz(times: number): void;
   /** Shows the player number on the controller, if it has lights we can set. */
   light?(seat: number): void;
+  /** Only for a single Joy-Con. */
+  side?: Side;
 }
 
 export interface Pad {
@@ -28,6 +32,8 @@ export interface Pad {
   name: string;
   /** Fixed player number, starting at 0. */
   seat: number;
+  /** Shell colour as #rrggbb, once a Joy-Con has told it. */
+  color?: string;
   held: Set<Button>;
   x: number;
   y: number;

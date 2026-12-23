@@ -1,22 +1,21 @@
 /* Joy-Con (Switch 1) over WebHID, so left and right stay two separate controllers.
    Protocol: https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering */
-import { addPad, feed, removePad, type Button, type Pad, type Report } from './pads';
+import { addPad, feed, removePad, padSignal, type Button, type Pad, type Report, type Side } from './pads';
 
-export type Side = 'left' | 'right';
-
-/* Face buttons are named by where they are when held sideways. */
+/* Face buttons are named by where they are when held sideways. SL and SR on the rail are the
+   shoulder buttons then; L/ZL and R/ZR sit at the side and are deliberately ignored. */
 const BITS: Record<Side, { byte: number; map: [number, Button][] }[]> = {
   left: [
-    { byte: 4, map: [[0x08, 'south'], [0x01, 'east'], [0x04, 'north'], [0x02, 'west']] },
+    { byte: 4, map: [[0x08, 'south'], [0x01, 'east'], [0x04, 'north'], [0x02, 'west'], [0x20, 'sl'], [0x10, 'sr']] },
     { byte: 3, map: [[0x01, 'start']] },
   ],
   right: [
-    { byte: 2, map: [[0x08, 'south'], [0x02, 'east'], [0x01, 'north'], [0x04, 'west']] },
+    { byte: 2, map: [[0x08, 'south'], [0x02, 'east'], [0x01, 'north'], [0x04, 'west'], [0x20, 'sl'], [0x10, 'sr']] },
     { byte: 3, map: [[0x02, 'start']] },
   ],
 };
 
-/** Input report 0x30, without the report id, turned to the Joy-Con held sideways, rail up. Shoulder buttons are deliberately ignored. */
+/** Input report 0x30, without the report id, turned to the Joy-Con held sideways, rail up. */
 export function parseReport(d: DataView, side: Side): Report {
   const buttons = new Set<Button>();
   for (const { byte, map } of BITS[side]) for (const [bit, name] of map) if (d.getUint8(byte) & bit) buttons.add(name);
@@ -26,6 +25,14 @@ export function parseReport(d: DataView, side: Side): Report {
   const axis = (v: number) => Math.max(-1, Math.min(1, (v - 2048) / 1300));
   const [x, y] = [axis(rawX), axis(rawY)];
   return side === 'left' ? { buttons, x: -y, y: x } : { buttons, x: y, y: -x };
+}
+
+const COLOR_ADDRESS = 0x6050;
+
+/** Shell colour from a reply to a flash read (input report 0x21, without the report id); null if it is any other reply. */
+export function parseColor(d: DataView): string | null {
+  if (d.byteLength < 22 || d.getUint8(13) !== 0x10 || d.getUint32(14, true) !== COLOR_ADDRESS) return null;
+  return '#' + [19, 20, 21].map((i) => d.getUint8(i).toString(16).padStart(2, '0')).join('');
 }
 
 export const supported = () => 'hid' in navigator;
@@ -68,6 +75,14 @@ function readId(device: any) {
 const adding = new Set<any>();
 const joined = new Map<any, { pad: Pad; onReport: (e: any) => void }>();
 
+/** Asks for the shell colour; replies get lost over Bluetooth now and then, so it asks again. */
+async function readColor(device: any, pad: Pad) {
+  for (let i = 0; i < 5 && !pad.color && joined.has(device); i++) {
+    await send(device, 0x10, [COLOR_ADDRESS & 0xff, COLOR_ADDRESS >> 8, 0, 0, 3]);
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 async function add(device: any) {
   const side = SIDES[device.productId];
   if (device.vendorId !== VENDOR || !side || adding.has(device) || joined.has(device)) return;
@@ -77,16 +92,22 @@ async function add(device: any) {
     const pad = addPad({
       id: (await readId(device)) ?? side,
       name: side === 'left' ? 'Joy-Con links' : 'Joy-Con rechts',
+      side,
       buzz: (times) => buzz(device, times),
       light: (seat) => void send(device, 0x30, [1 << (seat % 4)]),
     });
     const onReport = (e: any) => {
-      if (e.reportId === 0x30) feed(pad, parseReport(e.data, side));
+      if (e.reportId === 0x30) return feed(pad, parseReport(e.data, side));
+      const color = e.reportId === 0x21 && parseColor(e.data);
+      if (!color || color === pad.color) return;
+      pad.color = color;
+      padSignal.emit();
     };
     joined.set(device, { pad, onReport });
     device.addEventListener('inputreport', onReport);
     await send(device, 0x03, [0x30]); /* full reports with buttons and sticks */
     await send(device, 0x48, [0x01]); /* vibration on */
+    void readColor(device, pad);
   } finally {
     adding.delete(device);
   }

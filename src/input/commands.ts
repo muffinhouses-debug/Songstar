@@ -63,7 +63,7 @@ export function command(S: State, pad: number, padCount: number, button: Button,
     return button === 'south' && S.cursor !== null ? { kind: 'play', act: 'slot', i: S.cursor } : null;
   }
 
-  if (button === 'north' && !held) {
+  if ((button === 'north' || button === 'sl' || button === 'sr') && !held) {
     const caller = own.find((p) => p !== S.cur && S.players[p].chips > 0 && !S.chal.some((c) => c.pi === p));
     return caller !== undefined && S.slot !== null && freeSlots(S) > 0 ? { kind: 'play', act: 'hitster', i: caller } : null;
   }
