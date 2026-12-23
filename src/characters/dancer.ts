@@ -1,6 +1,7 @@
 /* Placeholder animation: every figure on screen is posed each frame; one shared state per mood.
    This writes to the SVG directly so that 60 fps do not go through rendering. */
-import { au, bassLevel, isPlaying } from '../audio/local';
+import { bassLevel } from '../audio/local';
+import { isPlaying, sourceOf } from '../audio/player';
 import { S } from '../store';
 
 /* [torso, l upper arm, l forearm, r upper arm, r forearm, l thigh, l shin, r thigh, r shin, height] */
@@ -37,7 +38,7 @@ function musicOn() {
   if (S.phase === 'select') return true;
   const s = S.mystery === null ? undefined : S.pool[S.mystery];
   if (!s) return false;
-  if (s.f) return !au.paused && isPlaying();
+  if (sourceOf(s)) return isPlaying();
   return S.phase === 'play' || (S.phase === 'draw' && !S.flipped);
 }
 

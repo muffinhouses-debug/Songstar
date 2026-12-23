@@ -1,9 +1,10 @@
 /* Connects the pure rules to sound, music and rendering. The UI calls only these. */
 import { ensureCtx } from '../audio/context';
-import { playId, resetAudio, stopAudio } from '../audio/local';
+import { playMystery, resetAudio, stopAudio } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
-import { saveOwn, withFix } from '../lib/storage';
+import { saveOwn, saveSettings, withFix } from '../lib/storage';
+import { activate } from '../services/spotify';
 import { songsFromCSV } from '../lib/csv';
 import { S, emit } from '../store';
 import { GAME, type GameAction, type Result, start } from './rules';
@@ -21,14 +22,16 @@ export function update(change: () => void) {
   clearFlags();
   change();
   if (S.phase === 'setup' || S.phase === 'end') stopAudio();
+  if (S.phase === 'setup') saveSettings(S);
   emit();
 }
 
 function startMusic() {
-  if (S.phase !== 'play' && S.phase !== 'draw') return;
-  if (S.mystery !== null && S.pool[S.mystery]?.f) playId(S.mystery);
-  else stopAudio();
+  if (S.phase === 'play' || S.phase === 'draw') playMystery();
 }
+
+/** Lets controllers answer a move with vibration. */
+export const resultListeners = new Set<(act: GameAction, r: Result) => void>();
 
 export function play(act: GameAction, i = 0) {
   let r: Result | null = null;
@@ -38,6 +41,7 @@ export function play(act: GameAction, i = 0) {
   });
   const res = r as Result | null;
   if (!res) return;
+  resultListeners.forEach((f) => f(act, res));
   if (res.reveal) {
     sfx(S.tx!);
     if (act !== 'flip') setTimeout(() => sfx(res.ok ? 'ok' : 'no'), 800);
@@ -59,6 +63,7 @@ function pickTransition() {
 }
 
 export function newGame(keepPlayers: boolean) {
+  activate();
   update(() => {
     resetAudio();
     start(S, keepPlayers);

@@ -4,10 +4,16 @@ import { CHARS, charName, IMAGE_KINDS, workshopImages } from '../characters/char
 import { Button, Details, Panel, PlayIcon, Segmented, UploadIcon } from '../components/ui';
 import { importCSVFiles, newGame, openSelect, removeDeck, setSound, update } from '../game/actions';
 import { buildPool } from '../game/rules';
+import { Services } from '../components/Services';
+import { Controllers } from '../components/Controllers';
+import { spotify } from '../services/spotify';
+import { apple } from '../services/apple';
+import { checkYears, yearStatus } from '../services/years';
 import { saveFix } from '../lib/storage';
 import { chipTxt } from '../lib/util';
 import { emit, S } from '../store';
-import type { State } from '../types';
+import type { Song, State } from '../types';
+import { useEffect, useRef } from 'preact/hooks';
 
 const Label = ({ children }: { children: preact.ComponentChildren }) => (
   <span class="mt-5 mb-2 block text-[17px] font-bold first:mt-0">{children}</span>
@@ -29,13 +35,44 @@ const onFiles = (handle: (files: File[]) => void) => (e: Event) => {
 
 const set = <K extends keyof State>(key: K) => (value: State[K]) => update(() => (S[key] = value));
 
+/* uncontrolled while typing; takes over years found in the background otherwise */
+function YearInput({ song: s }: { song: Song }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && document.activeElement !== el) el.value = String(s.y ?? '');
+  });
+  return (
+    <input
+      ref={ref} type="number" inputmode="numeric" min="1900" max="2030" aria-label={`Jahr ${s.t}`}
+      class={`h-10 w-[78px] rounded-[10px] border-2 bg-white px-2 text-base text-dark ${s.y ? 'border-transparent' : 'border-pink'}`}
+      onInput={(e) => {
+        const v = parseInt(e.currentTarget.value, 10);
+        s.y = v >= 1900 && v <= 2030 ? v : null;
+        s.check = false;
+        saveFix(s);
+        emit();
+      }}
+    />
+  );
+}
+
 function Songs() {
   const rows = S.decks.flatMap((d, di) => (d.on ? d.songs.map((s, si) => ({ s, key: di + ':' + si })) : []));
+  const unsure = rows.filter((r) => r.s.check).length;
   const cell = 'border-b border-white/10 px-2.5 py-1.5 text-left align-middle';
   const head = `${cell} sticky top-0 bg-(--bg) text-[13px]`;
   return (
     <Details k="songs" summary={`Songliste prüfen und Jahre korrigieren (${rows.length})`}>
-      <Note>Falls ein Jahr nicht passt, trag hier das richtige ein. Es wird in diesem Browser gespeichert.</Note>
+      <Note>Falls ein Jahr nicht passt, trag hier das richtige ein. Die Korrektur wird gespeichert und gilt auf allen Geräten.</Note>
+      <div class="mb-2 flex flex-wrap items-center gap-2.5">
+        <Button variant="ghost" size="sm" disabled={yearStatus.open > 0 || !rows.length} onClick={() => checkYears(S.decks.filter((d) => d.on).flatMap((d) => d.songs))}>
+          Jahre mit MusicBrainz prüfen
+        </Button>
+        <span class="text-sm opacity-85" role="status">
+          {yearStatus.open > 0 ? `Noch ${yearStatus.open} Songs …` : yearStatus.error ? 'Die Prüfung ging nicht. Versuch es später noch einmal.' : unsure > 0 ? `${unsure} unsicher, markiert mit „?“` : ''}
+        </span>
+      </div>
       <div class="max-h-[360px] overflow-auto rounded-[14px] bg-black/14">
         <table class="w-full border-collapse text-sm">
           <thead><tr><th class={head}>Jahr</th><th class={head}>Song</th><th class={head}>Abspielen</th></tr></thead>
@@ -43,19 +80,10 @@ function Songs() {
             {rows.map(({ s, key }) => (
               <tr key={key + s.t}>
                 <td class={cell}>
-                  <input
-                    type="number" inputmode="numeric" min="1900" max="2030" defaultValue={s.y ?? ''} aria-label={`Jahr ${s.t}`}
-                    class={`h-10 w-[78px] rounded-[10px] border-2 bg-white px-2 text-base text-dark ${s.y ? 'border-transparent' : 'border-pink'}`}
-                    onInput={(e) => {
-                      const v = parseInt(e.currentTarget.value, 10);
-                      s.y = v >= 1900 && v <= 2030 ? v : null;
-                      saveFix(s);
-                      emit();
-                    }}
-                  />
+                  <YearInput song={s} />
                 </td>
-                <td class={cell}><b>{s.t}</b><br />{s.a}</td>
-                <td class={cell}>{s.f ? 'Datei' : s.u ? 'Spotify-Link' : 'Suche'}</td>
+                <td class={cell}><b>{s.t}</b><br />{s.a}{s.check && <span class="ml-1.5 font-bold text-orange" title="Jahr nicht bestätigt">?{s.y0 && s.y0 !== s.y ? ` Dienst: ${s.y0}` : ''}</span>}</td>
+                <td class={cell}>{s.f ? 'Datei' : s.am ? 'Apple Music' : s.sp ? 'Spotify' : s.u ? 'Spotify-Link' : 'Suche'}</td>
               </tr>
             ))}
           </tbody>
@@ -81,6 +109,7 @@ function SongSources() {
       </div>
       <Note>MP3, M4A, FLAC, OGG, OPUS oder WAV. Titel, Interpret und Jahr liest das Spiel aus den Infos in der Datei, sonst aus dem Dateinamen, etwa „Interpret - Titel (1999).mp3“. Die Dateien bleiben auf deinem Gerät. Nach dem Neuladen der Seite musst du sie neu auswählen.</Note>
       {S.msg && <p class="mt-3 rounded-[14px] bg-white px-3.5 py-2.5 font-semibold text-dark" role="status">{S.msg}</p>}
+      <Services />
       <Label>Kartenstapel</Label>
       <div class="grid gap-2">
         {S.decks.map((d, i) => (
@@ -101,7 +130,7 @@ function SongSources() {
           <UploadIcon /><span>CSV-Datei auswählen</span>
           <input class={HIDDEN_INPUT} type="file" id="csv" accept=".csv,.tsv,.txt,text/csv" multiple onChange={onFiles(importCSVFiles)} />
         </label>
-        <Note>Am besten mit <a href="https://exportify.app/" target="_blank" rel="noopener">exportify.app</a> erstellt. Diese Songs laufen nicht im Spiel, sondern öffnen sich in Spotify oder YouTube.</Note>
+        <Note>Am besten mit <a href="https://exportify.app/" target="_blank" rel="noopener">exportify.app</a> erstellt. Mit Spotify-Anmeldung und direktem Track-Link laufen diese Songs im Spiel, sonst öffnen sie sich in Spotify oder YouTube.</Note>
       </Details>
       <Songs />
     </Panel>
@@ -207,6 +236,7 @@ function StartButton() {
     notes.push(pool.length
       ? `Für ${timeline ? S.roster.length + ' Personen mit Zeitleiste' : 'das Spiel'} braucht ihr mindestens ${need} Songs mit Jahr.`
       : 'Wähl oben Songs oder einen Kartenstapel aus.');
+  if (yearStatus.open) notes.push(`Die Jahre von ${yearStatus.open} Songs werden noch geprüft.`);
   if (miss) notes.push(miss + ' Songs ohne Jahr werden ausgelassen, bis du es in der Songliste einträgst.');
   return (
     <>
@@ -218,9 +248,15 @@ function StartButton() {
   );
 }
 
+const playOptions = (inGame: boolean): [State['play'], string][] => {
+  const external: [State['play'], string][] = [['qr', 'QR-Code fürs Handy'], ['pc', 'Direkt am PC']];
+  return inGame ? [['game', 'Im Spiel'], ...external] : external;
+};
+
 function GameSettings() {
   const hasLocal = S.decks.some((d) => d.on && d.local);
   const hasLink = S.decks.some((d) => d.on && !d.local);
+  const inGame = spotify.status.connected || apple.status.connected;
   const app = S.src === 'youtube' ? 'YouTube' : 'Spotify';
   return (
     <Panel>
@@ -228,10 +264,14 @@ function GameSettings() {
       <Segmented options={[['timeline', 'Zeitleiste & Punkte'], ['draw', 'Nur Karten ziehen']]} value={S.mode} onPick={set('mode')} />
       <Note>{S.mode === 'timeline' ? 'Wie Hitster: Song einordnen, richtige Karten sammeln, wer zuerst die Zielzahl hat, gewinnt.' : 'Karte ziehen, Song abspielen, raten, mit einem Klick Jahr, Titel und Interpret aufdecken. Punkte zählt ihr selbst.'}</Note>
       {S.mode === 'timeline' && <TimelineSettings />}
-      {hasLocal && (
+      {(hasLocal || (inGame && S.play === 'game')) && (
         <>
           <Label>Song startet</Label>
           <Segmented options={[['0', 'Am Anfang'], ['30', 'Ab 0:30'], ['rand', 'Zufällige Stelle']]} value={S.startAt} onPick={set('startAt')} />
+        </>
+      )}
+      {hasLocal && (
+        <>
           <Label>Abspielmodus</Label>
           <Segmented options={[['normal', 'Normal'], ['rev', 'Rückwärts'], ['up', 'Hochgepitcht'], ['down', 'Tiefgepitcht'], ['mix', 'Zufällig gemischt']]} value={S.fx} onPick={set('fx')} />
           <Note>{FX_NOTES[S.fx]} {S.fx !== 'normal' && 'Nach dem Aufdecken könnt ihr das Original anhören.'}</Note>
@@ -242,10 +282,11 @@ function GameSettings() {
           <Label>Abspielen über</Label>
           <Segmented options={[['spotify', 'Spotify'], ['youtube', 'YouTube']]} value={S.src} onPick={set('src')} />
           <Label>Abspielen mit</Label>
-          <Segmented options={[['qr', 'QR-Code fürs Handy'], ['pc', 'Direkt am PC']]} value={S.play} onPick={set('play')} />
-          <Note>{S.play === 'qr' ? `Die Karte zeigt einen QR-Code. Mit dem Handy scannen, der Song öffnet sich in ${app}.` : `Ein Klick öffnet den Song in ${app}. Am besten klickt jemand anderes, denn ${app} zeigt den Titel an.`}</Note>
+          <Segmented options={playOptions(inGame)} value={!inGame && S.play === 'game' ? 'qr' : S.play} onPick={set('play')} />
+          <Note>{S.play === 'game' && inGame ? 'Die Songs laufen verdeckt direkt hier im Spiel. Wo das nicht geht, erscheint ein QR-Code.' : S.play !== 'pc' ? `Die Karte zeigt einen QR-Code. Mit dem Handy scannen, der Song öffnet sich in ${app}.` : `Ein Klick öffnet den Song in ${app}. Am besten klickt jemand anderes, denn ${app} zeigt den Titel an.`}</Note>
         </>
       )}
+      <Controllers />
       <Label>Aufdecken mit Übergang</Label>
       <Segmented options={[[1, 'Mit Sound'], [0, 'Ohne Sound']]} value={S.sfx ? 1 : 0} onPick={(v) => setSound(v === 1)} />
       <StartButton />

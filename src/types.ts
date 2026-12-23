@@ -8,6 +8,16 @@ export interface Song {
   w: string[];
   /** Key into the in-memory file map for local audio. */
   f?: string;
+  /** Spotify track URI and Apple Music catalog id, for playback inside the game. */
+  sp?: string;
+  am?: string;
+  /** Length in seconds, for streamed songs. */
+  dur?: number;
+  isrc?: string;
+  /** Year the service reported, before MusicBrainz or a correction. */
+  y0?: number | null;
+  /** True when the year could not be confirmed. */
+  check?: boolean;
 }
 
 export type PoolSong = Song & { y: number; pl: string };
@@ -52,7 +62,7 @@ export type Fx = 'normal' | 'rev' | 'up' | 'down';
 export interface State {
   phase: Phase;
   mode: 'timeline' | 'draw';
-  play: 'qr' | 'pc';
+  play: 'qr' | 'pc' | 'game';
   src: 'spotify' | 'youtube';
   startAt: '0' | '30' | 'rand';
   aerr: boolean;
@@ -87,4 +97,8 @@ export interface State {
   flipped: boolean;
   drawn: number;
   msg: string;
+  /** Gap highlighted by a controller while calling HITSTER!. */
+  cursor: number | null;
+  /** Why a streamed song could not be played. */
+  perr: string;
 }

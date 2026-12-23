@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { curFx } from '../audio/local';
+import { curFx, sourceOf } from '../audio/player';
 import { AfterControls } from '../components/Audio';
 import { Card, Tags, TransitionName } from '../components/Card';
 import { Bench, GAME_GRID, PlayerBar, Spot, STAGE, Turn } from '../components/Stage';
@@ -43,7 +43,7 @@ export function Reveal() {
           <Spot mode={L.ok ? 'cheer' : 'sad'} />
           <div class={`pop relative font-display text-[clamp(36px,6vw,52px)] leading-none tracking-[-.02em] ${L.ok ? 'text-lime' : 'text-pink'}`}>{head}</div>
           <Bench last={L} />
-          {s.f && <div class="flex flex-wrap items-center justify-center gap-2.5"><AfterControls fx={curFx()} /></div>}
+          {sourceOf(s) && <div class="flex flex-wrap items-center justify-center gap-2.5"><AfterControls fx={s.f ? curFx() : 'normal'} /></div>}
         </div>
         <Panel>
           <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[22px] max-[560px]:grid-cols-1 max-[560px]:justify-items-start">

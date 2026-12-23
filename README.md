@@ -1,17 +1,50 @@
 # Songstar
 
-Musik-Ratespiel im Stil von Hitster, komplett im Browser: Songs hören, auf der Zeitleiste nach Erscheinungsjahr einordnen, Karten sammeln.
+Musik-Ratespiel im Stil von Hitster: Songs hören, auf der Zeitleiste nach Erscheinungsjahr einordnen, Karten sammeln.
 
 ## Entwickeln
 
-Braucht Node 22 oder neuer.
+Braucht Node 24.
 
 ```sh
 npm install
-npm run dev    # Entwicklungsserver
-npm test       # Tests für Regeln und Dateilesen
-npm run build  # fertige Seite in dist/
+npm run dev:server   # Backend auf Port 8787
+npm run dev          # Oberfläche, leitet /api an das Backend weiter
+npm test
+npm run build && npm start
 ```
+
+## Betrieb (Docker, z. B. Coolify)
+
+Das `Dockerfile` baut alles in einen Container auf Port 3000. Unter `/data` liegt die SQLite-Datenbank, dafür braucht es ein dauerhaftes Volume. Die Variablen stehen in [`.env.example`](.env.example). Ohne `APP_PASSWORD` startet der Server im Betrieb nicht; Spotify und Apple Music erscheinen erst, wenn ihre Werte gesetzt sind.
+
+### Spotify einrichten
+
+1. Im [Developer-Dashboard](https://developer.spotify.com/dashboard) eine App anlegen, mit „Web API“ und „Web Playback SDK“.
+2. Als Redirect-URI `https://<deine-adresse>/callback` eintragen.
+3. Unter „User Management“ die Konten freischalten, die sich anmelden sollen.
+4. Die Client-ID als `SPOTIFY_CLIENT_ID` setzen. Ein Client-Secret braucht es nicht.
+
+Der Host braucht Premium. Es lassen sich nur eigene oder gemeinsame Playlists laden. Spotifys Richtlinien untersagen Spiele, deshalb bleibt die App im Entwicklungsmodus für den privaten Gebrauch.
+
+### Apple Music einrichten
+
+Im [Apple-Developer-Konto](https://developer.apple.com/account/resources/authkeys/list) einen Key mit „Media Services (MusicKit)“ anlegen, die `.p8`-Datei laden und `APPLE_TEAM_ID`, `APPLE_KEY_ID` und `APPLE_PRIVATE_KEY` setzen.
+
+## Joy-Cons
+
+Chrome oder Edge auf Mac oder Windows. Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen. `/joycon` zeigt, welche Tasten ankommen. Ein Joy-Con gehört zu einer Person; bei mehr Personen als Joy-Cons teilen sie sich reihum.
+
+| Taste (quer gehalten) | Wirkung |
+|---|---|
+| Stick | Lücke oder Charakter wählen |
+| Unten | bestätigen, aufdecken, weiter |
+| Oben | Hitster! rufen |
+| Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
+| Rechts | gehalten: Song überspringen |
+| Plus / Minus | Musik an und aus |
+
+Die Schultertasten sind nicht belegt.
 
 ## Funktionen
 
@@ -21,7 +54,10 @@ npm run build  # fertige Seite in dist/
 - **Charaktere:** Auswahl im Kampfspiel-Stil, tanzender Charakter auf der Bühne, Reaktion auf richtig/falsch, Siegerehrung mit Podest und Konfetti.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
-- **Ohne Dateien:** Spotify-Playlists als CSV (z. B. von exportify.app), Abspielen per QR-Code oder Link über Spotify oder YouTube.
+- **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
+- **Originaljahre:** MusicBrainz korrigiert Jahre von Remasters und Best-ofs; Unsicheres ist in der Songliste markiert.
+- **Joy-Cons:** Switch-1-Controller per Bluetooth.
+- **Ohne Anmeldung:** Spotify-Playlists als CSV (z. B. von exportify.app), Abspielen per QR-Code oder Link über Spotify oder YouTube.
 
 ## Eigene Charakter-Bilder
 
@@ -35,7 +71,10 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 |---|---|
 | `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
 | `src/screens`, `src/components` | Oberfläche |
-| `src/audio` | Abspielen eigener Dateien und Effektsounds |
+| `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
+| `src/services` | Anmeldung, Playlists und Jahres-Abgleich |
+| `src/input` | Joy-Cons über WebHID |
+| `server` | Passwort, Apple-Token, Jahreskorrekturen und MusicBrainz (Hono, SQLite) |
 | `src/characters` | Figuren und Tanzanimation |
 | `src/lib` | CSV, Datei-Tags, Speichern im Browser |
 

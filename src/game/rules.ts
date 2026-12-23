@@ -9,7 +9,7 @@ export function buildPool(decks: Deck[]): PoolSong[] {
   for (const d of decks.filter((d) => d.on))
     for (const s of d.songs) {
       if (!s.y) continue;
-      const k = (s.f || s.u || s.t + '|' + s.a).toLowerCase();
+      const k = (s.f || s.u || s.sp || s.am || s.t + '|' + s.a).toLowerCase();
       if (seen.has(k)) continue;
       seen.add(k);
       pool.push({ ...s, y: s.y, pl: d.name });
@@ -28,6 +28,7 @@ export function start(S: State, keepPlayers: boolean) {
   S.flipped = false;
   S.msg = '';
   S.sel = null;
+  S.cursor = null;
   if (S.mode === 'draw') {
     S.drawn = 1;
     S.mystery = S.deck.pop()!;
@@ -77,6 +78,7 @@ export const GAME = {
       if (i === S.slot || S.chal.some((x) => x.slot === i)) return null;
       c.slot = i;
       S.placing = null;
+      S.cursor = null;
       return {};
     }
     if (S.chal.length) return null;
@@ -158,6 +160,7 @@ export const GAME = {
   },
 
   next(S: State): Result {
+    S.cursor = null;
     S.chal = [];
     S.placing = null;
     S.hsAt = 0;

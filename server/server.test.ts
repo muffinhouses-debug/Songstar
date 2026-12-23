@@ -1,0 +1,78 @@
+import { generateKeyPairSync, verify } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { developerToken, normalizeKey } from './apple.ts';
+import { createApp } from './app.ts';
+import { openDb } from './db.ts';
+import { cleanTitle, createYearQueue, earliestYear } from './years.ts';
+
+const db = () => openDb(mkdtempSync(join(tmpdir(), 'songstar-')));
+
+describe('password', () => {
+  const app = () => createApp({ db: db(), search: async () => null, password: 'geheim', spotifyClientId: 'abc' });
+  const login = (a: ReturnType<typeof app>, password: string) =>
+    a.request('/login', { method: 'POST', body: new URLSearchParams({ password }) });
+
+  it('locks the API and pages until logged in', async () => {
+    const a = app();
+    expect((await a.request('/api/config')).status).toBe(401);
+    expect((await a.request('/')).status).toBe(401);
+    expect((await a.request('/health')).status).toBe(200);
+    expect((await login(a, 'falsch')).status).toBe(401);
+    const cookie = (await login(a, 'geheim')).headers.get('set-cookie')!.split(';')[0];
+    const res = await a.request('/api/config', { headers: { cookie } });
+    expect(await res.json()).toEqual({ spotifyClientId: 'abc', apple: false });
+    expect((await a.request('/api/config', { headers: { cookie: cookie + 'x' } })).status).toBe(401);
+  });
+
+  it('slows down guessing', async () => {
+    const a = app();
+    for (let i = 0; i < 20; i++) await login(a, 'x');
+    expect((await login(a, 'geheim')).status).toBe(429);
+  });
+});
+
+it('stores year corrections and rejects nonsense', async () => {
+  const a = createApp({ db: db(), search: async () => null });
+  const put = (body: unknown) => a.request('/api/fixes', { method: 'PUT', body: JSON.stringify(body) });
+  expect((await put({ key: 'a|b', year: 1984 })).status).toBe(200);
+  expect((await put({ key: 'a|b', year: 12 })).status).toBe(400);
+  expect(await (await a.request('/api/fixes')).json()).toEqual({ 'a|b': 1984 });
+});
+
+it('takes the earliest release of the same song by the same artist', () => {
+  const rec = (title: string, artist: string, date: string, score = 100) => ({
+    title, score, 'first-release-date': date, 'artist-credit': [{ name: artist }],
+  });
+  expect(
+    earliestYear({ t: 'Billie Jean - Remastered 2011', a: 'Michael Jackson' }, [
+      rec('Billie Jean', 'Michael Jackson', '2011-01-01'),
+      rec('Billie Jean', 'Michael Jackson', '1983-01-02'),
+      rec('Billie Jean', 'Some Cover Band', '1970'),
+      rec('Billie Jean (Reprise)', 'Michael Jackson', '1960'),
+      rec('Billie Jean', 'Michael Jackson', '1900', 10),
+    ]),
+  ).toBe(1983);
+  expect(cleanTitle('Heroes (2017 Remaster)')).toBe('Heroes');
+});
+
+it('looks songs up one after another and caches the answer', async () => {
+  const search = vi.fn(async () => 1999);
+  const ask = createYearQueue(db(), search, 1);
+  expect(ask([{ t: 'a', a: 'b' }])).toEqual([{ key: 'a|b', year: null, pending: true }]);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(ask([{ t: 'a', a: 'b' }])).toEqual([{ key: 'a|b', year: 1999, pending: false }]);
+  expect(search).toHaveBeenCalledTimes(1);
+});
+
+it('signs an Apple token from a key pasted into one line', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }) as string;
+  const oneLine = pem.replace(/\n/g, ' ');
+  expect(normalizeKey(oneLine)).toBe(pem);
+  const [h, p, s] = developerToken({ teamId: 'T', keyId: 'K', privateKey: oneLine }, 'https://x.test').split('.');
+  expect(verify('sha256', Buffer.from(h + '.' + p), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url'))).toBe(true);
+  expect(JSON.parse(Buffer.from(p, 'base64url').toString())).toMatchObject({ iss: 'T', origin: ['https://x.test'] });
+});

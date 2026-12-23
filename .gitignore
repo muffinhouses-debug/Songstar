@@ -8,3 +8,6 @@ Thumbs.db
 *.opus
 node_modules/
 dist/
+data/
+.env
+*.p8

@@ -1,6 +1,6 @@
 /* The face-down side of the current card. */
 import qrcode from 'qrcode-generator';
-import { curFx } from '../audio/local';
+import { curFx, sourceOf } from '../audio/player';
 import { Figure } from '../characters/Figure';
 import { songUrl } from '../lib/links';
 import { FX_LABEL } from '../lib/util';
@@ -53,18 +53,18 @@ export const BIG_CARD =
 /** Draw mode: the big face-down card with the host figure. */
 export function Front() {
   const s = S.pool[S.mystery!];
-  if (s.f)
+  if (sourceOf(s))
     return (
       <>
         <div class={`${BIG_CARD} justify-center gap-2.5 bg-white`}>
-          <FxBadge class="top-3 left-3" />
+          {s.f && <FxBadge class="top-3 left-3" />}
           <div class="aspect-[200/220] w-[86%]"><Figure id="host" mode="dance" /></div>
         </div>
         <Player />
       </>
     );
   const url = songUrl(s, S.src);
-  if (S.play === 'qr')
+  if (S.play !== 'pc')
     return (
       <>
         <div class={`${BIG_CARD} justify-center gap-2.5 bg-white`}>
@@ -87,7 +87,7 @@ export function Front() {
 /** Timeline mode: the small face-down card next to the dancer. */
 export function MiniCard() {
   const s = S.pool[S.mystery!];
-  if (!s.f && S.play === 'qr')
+  if (!sourceOf(s) && S.play !== 'pc')
     return (
       <div class="grid w-[min(100%,210px)] justify-items-center gap-1 rounded-[18px] bg-white p-2.5 text-[13px] font-semibold text-dark">
         <Qr url={songUrl(s, S.src)} class="w-full" />
@@ -109,7 +109,7 @@ export function SongControls() {
   const player = S.players[S.cur];
   const dj = S.players[(S.cur + 1) % S.players.length];
   const hint = 'relative m-0 max-w-[38ch] text-sm opacity-85';
-  if (s.f)
+  if (sourceOf(s))
     return (
       <>
         <Player />
@@ -117,7 +117,7 @@ export function SongControls() {
       </>
     );
   const url = songUrl(s, S.src);
-  if (S.play === 'qr')
+  if (S.play !== 'pc')
     return (
       <>
         <a href={url} target="_blank" rel="noopener" class="relative text-sm">Oder hier am PC abspielen</a>

@@ -1,14 +1,13 @@
 /* Local audio: files stay in memory, playback in a hidden <audio>, no title shown anywhere. */
-import { S, createSignal } from '../store';
+import { S } from '../store';
 import type { Fx } from '../types';
 import { currentCtx, ensureCtx } from './context';
+import { startPosition } from './position';
+import { audioSignal } from './signal';
 
 export const FILES = new Map<string, File>();
 export const au = new Audio();
 au.preload = 'auto';
-
-/** Fires on playback progress, so only the player controls re-render. */
-export const audioSignal = createSignal();
 
 let auId: number | null = null;
 let auKey: string | null = null;
@@ -18,9 +17,8 @@ let loadTok = 0;
 let analyser: AnalyserNode | null = null;
 let buf: Uint8Array<ArrayBuffer> | null = null;
 
-/** True when the loaded audio belongs to the card that is hidden right now. */
-export const isCurrent = () => auId !== null && auId === S.mystery;
-export const isPlaying = () => isCurrent() && !au.paused;
+/** True when the loaded file belongs to the card that is hidden right now. */
+export const hasCard = () => auId !== null && auId === S.mystery && !!auKey;
 
 export function curFx(): Fx {
   if (S.cardFxFor !== S.mystery) {
@@ -157,23 +155,17 @@ export async function playId(id: number, fxIn?: Fx) {
   audioSignal.emit();
 }
 
-export function togglePlay() {
-  if (isCurrent() && auKey) {
-    if (au.paused) {
-      ensureCtx();
-      resume();
-    } else au.pause();
-  } else if (!S.prep) playId(S.mystery!);
+export function toggle() {
+  if (au.paused) {
+    ensureCtx();
+    resume();
+  } else au.pause();
 }
 
-export function seek(t: number) {
-  if (isCurrent()) au.currentTime = t;
-}
-
-export const stopAudio = () => au.pause();
+export const pause = () => au.pause();
 
 /** Forget the loaded track, for a new game. */
-export function resetAudio() {
+export function reset() {
   au.pause();
   auId = null;
   auKey = null;
@@ -183,10 +175,7 @@ export function resetAudio() {
 au.addEventListener('loadedmetadata', () => {
   if (!pendStart) return;
   pendStart = false;
-  const d = au.duration || 0;
-  let t = 0;
-  if (S.startAt === '30' && d > 50) t = 30;
-  if (S.startAt === 'rand' && d > 60) t = Math.floor(d * 0.1 + Math.random() * d * 0.6);
+  const t = startPosition(au.duration || 0);
   if (t) au.currentTime = t;
   audioSignal.emit();
 });

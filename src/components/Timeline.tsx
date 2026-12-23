@@ -31,7 +31,7 @@ export function Timeline({ player, interactive, newId, cardSize }: {
         </div>
       );
     return canPlace ? (
-      <button key={'s' + i} class="flex w-10 flex-none items-center justify-center rounded-xl border-2 border-dashed border-white/50 bg-transparent text-2xl font-bold text-white hover:bg-white/12" aria-label="Hier einordnen" onClick={() => play('slot', i)}>+</button>
+      <button key={'s' + i} id={S.cursor === i ? 'sel' : undefined} class={`flex w-10 flex-none items-center justify-center rounded-xl border-2 border-dashed bg-transparent text-2xl font-bold text-white hover:bg-white/12 ${S.cursor === i ? 'border-lime bg-lime/25' : 'border-white/50'}`} aria-label="Hier einordnen" onClick={() => play('slot', i)}>+</button>
     ) : (
       <span key={'s' + i} class="w-10 flex-none rounded-xl border-2 border-dotted border-white/50 opacity-35" aria-hidden="true" />
     );

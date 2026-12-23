@@ -1,5 +1,5 @@
 import { BUILTIN_DECKS } from '../data/decks';
-import { loadOwn, withFix } from '../lib/storage';
+import { loadOwn, loadSettings, withFix } from '../lib/storage';
 import type { State } from '../types';
 
 export function freshState(): State {
@@ -14,6 +14,7 @@ export function freshState(): State {
       ...BUILTIN_DECKS.map((d) => ({ ...d, on: !own.length, songs: withFix(d.songs) })),
     ],
     pool: [], players: [], deck: [], cur: 0, mystery: null, slot: null, last: null, earned: false,
-    flipped: false, drawn: 0, msg: '',
+    flipped: false, drawn: 0, msg: '', cursor: null, perr: '',
+    ...loadSettings(),
   };
 }

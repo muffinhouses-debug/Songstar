@@ -1,4 +1,4 @@
-import { curFx } from '../audio/local';
+import { curFx, sourceOf } from '../audio/player';
 import { Figure } from '../characters/Figure';
 import { AfterControls } from '../components/Audio';
 import { decadeBg, Tags, transitionClass, TransitionName, TransitionOverlay } from '../components/Card';
@@ -45,18 +45,18 @@ export function Draw() {
     <Panel class={WRAP}>
       <div class="text-[15px] opacity-85">Karte {S.drawn} von {total}</div>
       {S.flipped ? <><Back id={S.mystery} /><TransitionName /></> : <Front />}
-      {!S.flipped && !s.f && (
-        <p class={hint}>{S.play === 'qr' ? 'Scannen und das Handy sofort umgedreht hinlegen.' : `Wer gerade nicht rät, klickt auf Abspielen, ${step} und holt dieses Fenster wieder nach vorne.`}</p>
+      {!S.flipped && !sourceOf(s) && (
+        <p class={hint}>{S.play !== 'pc' ? 'Scannen und das Handy sofort umgedreht hinlegen.' : `Wer gerade nicht rät, klickt auf Abspielen, ${step} und holt dieses Fenster wieder nach vorne.`}</p>
       )}
-      {!S.flipped && s.f && <p class={hint}>Der Song läuft hier, Titel und Interpret bleiben verdeckt.</p>}
+      {!S.flipped && sourceOf(s) && <p class={hint}>Der Song läuft hier, Titel und Interpret bleiben verdeckt.</p>}
       <div class="flex flex-wrap items-center justify-center gap-2.5">
         {!S.flipped ? (
           <Button variant="white" onClick={() => play('flip')}>Aufdecken: Jahr, Titel, Interpret</Button>
         ) : (
           <>
             <Button onClick={() => play('draw')}>Nächste Karte</Button>
-            {s.f
-              ? <><Figure id="host" mode="dance" cls="mini" /><AfterControls fx={curFx()} /></>
+            {sourceOf(s)
+              ? <><Figure id="host" mode="dance" cls="mini" /><AfterControls fx={s.f ? curFx() : 'normal'} /></>
               : <a class={btn({ variant: 'ghost', size: 'sm' })} href={songUrl(s, S.src)} target="_blank" rel="noopener">Nochmal anhören</a>}
           </>
         )}
