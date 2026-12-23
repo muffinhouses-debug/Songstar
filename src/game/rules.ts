@@ -29,6 +29,10 @@ export function start(S: State, keepPlayers: boolean) {
   S.msg = '';
   S.sel = null;
   S.cursor = null;
+  S.peek = null;
+  S.log = [];
+  S.endTab = 'podium';
+  S.statFor = null;
   if (S.mode === 'draw') {
     S.drawn = 1;
     S.mystery = S.deck.pop()!;
@@ -83,6 +87,15 @@ export const GAME = {
     }
     if (S.chal.length) return null;
     S.slot = i;
+    S.peek = null;
+    return {};
+  },
+
+  /* look at a card of the timeline while browsing; no gap is chosen then */
+  peek(S: State, i: number): Result | null {
+    if (S.chal.length || i < 0 || i >= S.players[S.cur].cards.length) return null;
+    S.peek = i;
+    S.slot = null;
     return {};
   },
 
@@ -114,6 +127,7 @@ export const GAME = {
       tc.splice(insertAt(S, tc, y), 0, song);
     }
     S.last = { id: song, ok, how: 'guess', chal, thief: th ? th.pi : null };
+    S.log?.push({ p: S.cur, song, how: 'guess', ok, chal: chal.map((x) => ({ pi: x.pi, ok: !!x.ok })), thief: th ? th.pi : null });
     S.earned = false;
     S.phase = 'reveal';
     return { reveal: true, ok, thief: !!th };
@@ -126,6 +140,7 @@ export const GAME = {
     const song = S.mystery!;
     p.cards.splice(insertAt(S, p.cards, S.pool[song].y), 0, song);
     S.last = { id: song, ok: true, how: 'buy' };
+    S.log?.push({ p: S.cur, song, how: 'buy', ok: true });
     S.earned = false;
     S.phase = 'reveal';
     return { reveal: true, ok: true };
@@ -135,6 +150,7 @@ export const GAME = {
     const p = S.players[S.cur];
     if (p.chips < 1 || !S.deck.length || S.chal.length) return null;
     p.chips--;
+    S.log?.push({ p: S.cur, song: S.mystery!, how: 'skip', ok: false });
     S.deck.unshift(S.mystery!);
     S.mystery = S.deck.pop()!;
     S.slot = null;
@@ -156,11 +172,14 @@ export const GAME = {
     if (S.earned) return null;
     S.players[S.cur].chips++;
     S.earned = true;
+    const last = S.log?.[S.log.length - 1];
+    if (last) last.earned = true;
     return {};
   },
 
   next(S: State): Result {
     S.cursor = null;
+    S.peek = null;
     S.chal = [];
     S.placing = null;
     S.hsAt = 0;

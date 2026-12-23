@@ -86,6 +86,8 @@ export function toSong(t: any): Song | null {
     am: String(id),
     dur: Math.round((a.durationInMillis || 0) / 1000),
     isrc: c.isrc,
+    img: (a.artwork || c.artwork)?.url?.replace('{w}x{h}', '600x600'),
+    g: (c.genreNames || a.genreNames)?.find((n: string) => n !== 'Music'),
   };
 }
 

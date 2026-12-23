@@ -148,6 +148,7 @@ export function toSong(t: any): Song | null {
     sp: t.uri,
     dur: Math.round(t.duration_ms / 1000),
     isrc: t.external_ids?.isrc,
+    img: t.album?.images?.[0]?.url,
   };
 }
 

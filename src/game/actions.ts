@@ -125,6 +125,56 @@ export function ready() {
   sfx('ok');
 }
 
+/** The "Bereit" box of a player: ticking it hands the choice to the next player who is not ready. */
+export function setReady(i: number, on: boolean) {
+  update(() => {
+    const sel = S.sel!;
+    sel.ready[i] = on;
+    if (!on) {
+      sel.i = i;
+      return;
+    }
+    const n = S.roster.length;
+    for (let k = 1; k <= n; k++) {
+      const j = (i + k) % n;
+      if (!sel.ready[j]) {
+        sel.i = j;
+        break;
+      }
+    }
+  });
+  sfx(on ? 'ok' : 'tick');
+}
+
+/** Typing a name makes that player the one who chooses, without taking back "Bereit". */
+export function focusPlayer(i: number) {
+  if (S.sel && S.sel.i !== i && !S.sel.ready[i]) update(() => (S.sel!.i = i));
+}
+
+export function addPlayer(firstFree: string) {
+  update(() => {
+    S.roster.push({ name: '', char: firstFree });
+    S.sel?.ready.push(false);
+    if (S.sel) S.sel.i = S.roster.length - 1;
+  });
+  requestAnimationFrame(() => document.getElementById('p' + (S.roster.length - 1))?.focus());
+}
+
+export function removePlayer(i: number) {
+  update(() => {
+    S.roster.splice(i, 1);
+    const sel = S.sel;
+    if (!sel) return;
+    sel.ready.splice(i, 1);
+    sel.i = Math.min(sel.i > i ? sel.i - 1 : sel.i, S.roster.length - 1);
+  });
+}
+
+export const showEndTab = (tab: 'podium' | 'stats', player: number | null = null) => update(() => {
+  S.endTab = tab;
+  S.statFor = player;
+});
+
 /* ===== setup ===== */
 export function setSound(on: boolean) {
   update(() => (S.sfx = on));
