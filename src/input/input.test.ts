@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { State } from '../types';
 import { command, playersOf } from './commands';
+import { initGamepads, isJoycon, padName, readGamepad } from './gamepad';
 import { parseReport } from './joycon';
+import { listeners, pads } from './pads';
 import { pickSeat } from './seats';
 
 /* report 0x30 without the id: [timer, battery, right, shared, left, left stick ×3, right stick ×3] */
@@ -76,5 +78,84 @@ describe('seats', () => {
   it('gives a new controller the lowest free seat, or the next one if its own is taken', () => {
     expect(pickSeat('c', {}, new Set([0, 2]))).toBe(1);
     expect(pickSeat('b', { b: 0 }, new Set([0]))).toBe(1);
+  });
+});
+
+const XBOX = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)';
+const pressed = (...on: number[]) => Array.from({ length: 17 }, (_, i) => ({ pressed: on.includes(i) }));
+const gamepad = (id = XBOX, index = 0) => ({ id, index, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: pressed() });
+
+describe('gamepads', () => {
+  it('reads face buttons, stick and d-pad', () => {
+    const read = (axes: number[], ...on: number[]) => readGamepad({ axes, buttons: pressed(...on) } as unknown as Gamepad);
+    expect([...read([0, 0], 0, 3).buttons]).toEqual(['south', 'north']);
+    expect([...read([0, 0], 4, 5, 6, 7).buttons]).toEqual([]);
+    expect(read([0.8, -0.6])).toMatchObject({ x: 0.8, y: 0.6 });
+    expect(read([0.1, 0], 14)).toMatchObject({ x: -1 });
+  });
+
+  it('leaves Joy-Cons to WebHID', () => {
+    expect(isJoycon('Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)')).toBe(true);
+    expect(isJoycon('057e-2007-Wireless Gamepad')).toBe(true);
+    expect(isJoycon('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)')).toBe(false);
+  });
+
+  it('names controllers', () => {
+    expect(padName(XBOX)).toBe('Xbox-Controller');
+    expect(padName('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)')).toBe('PlayStation-Controller');
+    expect(padName('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)')).toBe('Switch Pro Controller');
+    expect(padName('8BitDo SN30 (Vendor: 2dc8 Product: 6101)')).toBe('8BitDo SN30');
+    expect(padName('2dc8-6101-8BitDo SN30')).toBe('8BitDo SN30');
+  });
+
+  describe('connected', () => {
+    afterEach(() => {
+      listeners.clear();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('joins on the first press, then plays, holds, repeats and leaves cleanly', () => {
+      vi.useFakeTimers();
+      const on: Record<string, (e?: unknown) => void> = {};
+      const target = { addEventListener: (type: string, f: () => void) => (on[type] = f) };
+      let frame = () => {};
+      const [a, b] = [gamepad(), gamepad(XBOX, 1)];
+      vi.stubGlobal('navigator', { getGamepads: () => [a, b] });
+      vi.stubGlobal('window', target);
+      vi.stubGlobal('document', { ...target, hidden: false });
+      vi.stubGlobal('requestAnimationFrame', (f: () => void) => (frame = f));
+      const log: string[] = [];
+      listeners.add((seat, button, held) => log.push(`${seat} ${button}${held ? ' held' : ''}`));
+
+      initGamepads();
+      frame();
+      expect(pads).toHaveLength(0);
+
+      b.buttons = pressed(0);
+      frame();
+      a.buttons = pressed(0);
+      frame();
+      vi.advanceTimersByTime(1000);
+      expect(pads.map((p) => p.id)).toEqual([XBOX + '#1', XBOX + '#0']);
+      expect(log).toEqual([]);
+
+      a.buttons = pressed();
+      frame();
+      a.buttons = pressed(2);
+      frame();
+      vi.advanceTimersByTime(750);
+      expect(log.splice(0)).toEqual(['1 west', '1 west held']);
+
+      a.buttons = pressed(15);
+      frame();
+      vi.advanceTimersByTime(400);
+      expect(log.splice(0)).toEqual(['1 right', '1 right']);
+
+      on.gamepaddisconnected({ gamepad: a });
+      vi.advanceTimersByTime(2000);
+      expect(log).toEqual([]);
+      expect(pads).toHaveLength(1);
+    });
   });
 });
