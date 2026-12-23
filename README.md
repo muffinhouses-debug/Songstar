@@ -39,12 +39,12 @@ Chrome oder Edge auf Mac oder Windows. Die kleine Taste an der Schiene halten, b
 |---|---|
 | Stick | Lücke oder Charakter wählen |
 | Unten | bestätigen, aufdecken, weiter |
-| Oben | Hitster! rufen |
+| Oben, SL oder SR | Hitster! rufen |
 | Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
 | Rechts | gehalten: Song überspringen |
 | Plus / Minus | Musik an und aus |
 
-Die Schultertasten sind nicht belegt.
+L/ZL und R/ZR sind nicht belegt.
 
 ## Funktionen
 
