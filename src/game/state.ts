@@ -1,0 +1,19 @@
+import { BUILTIN_DECKS } from '../data/decks';
+import { loadOwn, withFix } from '../lib/storage';
+import type { State } from '../types';
+
+export function freshState(): State {
+  const own = loadOwn();
+  return {
+    phase: 'setup', mode: 'timeline', play: 'qr', src: 'spotify', startAt: '0', aerr: false, sfx: true,
+    fx: 'normal', cardFx: null, cardFxFor: null, prep: false, tx: null, txNew: false, txSeq: 0,
+    roster: [{ name: 'Lena', char: 'disco' }, { name: 'Jonas', char: 'dj' }, { name: 'Mia', char: 'queen' }],
+    charNames: {}, open: {}, sel: null, chal: [], placing: null, hsAt: 0, hsNew: null, chips0: 0, cost: 1, target: 7,
+    decks: [
+      ...own.map((p) => ({ name: p.name, sub: 'Deine Playlist', on: true, own: true, songs: withFix(p.songs) })),
+      ...BUILTIN_DECKS.map((d) => ({ ...d, on: !own.length, songs: withFix(d.songs) })),
+    ],
+    pool: [], players: [], deck: [], cur: 0, mystery: null, slot: null, last: null, earned: false,
+    flipped: false, drawn: 0, msg: '',
+  };
+}

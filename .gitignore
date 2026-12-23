@@ -6,3 +6,5 @@ Thumbs.db
 *.wav
 *.ogg
 *.opus
+node_modules/
+dist/

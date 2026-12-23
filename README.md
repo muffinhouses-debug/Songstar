@@ -2,10 +2,16 @@
 
 Musik-Ratespiel im Stil von Hitster, komplett im Browser: Songs hören, auf der Zeitleiste nach Erscheinungsjahr einordnen, Karten sammeln.
 
-## Spielen
+## Entwickeln
 
-`index.html` im Browser öffnen, fertig. Es gibt keinen Build-Schritt und keinen Server.
-Über GitHub Pages lässt es sich auch online spielen (Settings → Pages → Branch `main`).
+Braucht Node 22 oder neuer.
+
+```sh
+npm install
+npm run dev    # Entwicklungsserver
+npm test       # Tests für Regeln und Dateilesen
+npm run build  # fertige Seite in dist/
+```
 
 ## Funktionen
 
@@ -23,6 +29,14 @@ Siehe [`chars/README.md`](chars/README.md). Zum Ausprobieren gibt es im Setup di
 
 ## Aufbau
 
-Alles steckt in `index.html` (HTML, CSS, JavaScript). Die Spielregeln sind als einzelne Aktionen im Objekt `GAME` gebündelt (`slot`, `lock`, `hitster`, `buy`, `skip`, `earn`, `next`), damit ein späterer Online-Modus dieselben Aktionen vom Handy schicken kann.
+Preact, TypeScript und Tailwind, gebaut mit Vite.
 
-Externe Abhängigkeiten: Google Fonts (Archivo Black, DM Sans) und [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) über cdnjs.
+| Ordner | Inhalt |
+|---|---|
+| `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
+| `src/screens`, `src/components` | Oberfläche |
+| `src/audio` | Abspielen eigener Dateien und Effektsounds |
+| `src/characters` | Figuren und Tanzanimation |
+| `src/lib` | CSV, Datei-Tags, Speichern im Browser |
+
+Externe Abhängigkeiten im Browser: Google Fonts (Archivo Black, DM Sans).

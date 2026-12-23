@@ -1,6 +1,6 @@
 # Hier kommen die Charakter-Bilder hin
 
-Pro Charakter ein Ordner, z. B. `chars/disco/`, mit diesen Dateien (alle optional):
+Pro Charakter ein Ordner, z. B. `public/chars/disco/`, mit diesen Dateien (alle optional):
 
 | Datei | Wofür |
 |---|---|
@@ -13,4 +13,4 @@ Pro Charakter ein Ordner, z. B. `chars/disco/`, mit diesen Dateien (alle optiona
 | `podest.gif` | Platz 2 und 3 auf dem Podest |
 
 Ordnernamen: disco, dj, rocky, queen, cappy, bowie, robo, joe.
-In `index.html` beim Charakter in `CHARS` eintragen, welche Dateien da sind, z. B. `bilder:['pick','dance']`.
+In `src/characters/chars.ts` beim Charakter in `CHARS` eintragen, welche Dateien da sind, z. B. `bilder:['pick','dance']`.

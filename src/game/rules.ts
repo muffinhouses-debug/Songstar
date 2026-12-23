@@ -1,0 +1,197 @@
+/* Game rules as plain actions on the state, without any UI or audio.
+   Joy-Cons (and anything else that controls the game) send the same actions. */
+import { shuffle } from '../lib/util';
+import type { Deck, PoolSong, State } from '../types';
+
+export function buildPool(decks: Deck[]): PoolSong[] {
+  const seen = new Set<string>();
+  const pool: PoolSong[] = [];
+  for (const d of decks.filter((d) => d.on))
+    for (const s of d.songs) {
+      if (!s.y) continue;
+      const k = (s.f || s.u || s.t + '|' + s.a).toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      pool.push({ ...s, y: s.y, pl: d.name });
+    }
+  return pool;
+}
+
+export function start(S: State, keepPlayers: boolean) {
+  S.prep = false;
+  S.cardFxFor = null;
+  S.pool = buildPool(S.decks);
+  S.deck = shuffle(S.pool.map((_, i) => i));
+  S.slot = null;
+  S.last = null;
+  S.earned = false;
+  S.flipped = false;
+  S.msg = '';
+  S.sel = null;
+  if (S.mode === 'draw') {
+    S.drawn = 1;
+    S.mystery = S.deck.pop()!;
+    S.phase = 'draw';
+    return;
+  }
+  const who =
+    keepPlayers && S.players.length
+      ? S.players.map((p) => ({ name: p.name, char: p.char }))
+      : S.roster.map((r, i) => ({ name: r.name.trim() || 'Person ' + (i + 1), char: r.char }));
+  S.players = who.map((w) => ({ ...w, cards: [S.deck.pop()!], chips: S.chips0 }));
+  S.cur = 0;
+  S.mystery = S.deck.pop()!;
+  S.phase = 'play';
+  S.chal = [];
+  S.placing = null;
+  S.hsAt = 0;
+  S.hsNew = null;
+}
+
+/** Free gaps left on the current player's timeline for another HITSTER! call. */
+export const freeSlots = (S: State) =>
+  S.players[S.cur].cards.length + 1 - (S.slot !== null ? 1 : 0) - S.chal.filter((c) => c.slot !== null).length;
+
+export const isOver = (S: State) => S.players.some((x) => x.cards.length >= S.target) || !S.deck.length;
+
+/** Where a song of this year belongs on a sorted timeline. */
+function insertAt(S: State, cards: number[], year: number) {
+  const i = cards.findIndex((id) => S.pool[id].y > year);
+  return i < 0 ? cards.length : i;
+}
+
+export interface Result {
+  reveal?: boolean;
+  ok?: boolean;
+  thief?: boolean;
+  card?: boolean;
+  end?: boolean;
+  hs?: boolean;
+}
+
+/** Every action returns null when it is not allowed right now. */
+export const GAME = {
+  slot(S: State, i: number): Result | null {
+    if (S.placing !== null) {
+      const c = S.chal[S.placing];
+      if (i === S.slot || S.chal.some((x) => x.slot === i)) return null;
+      c.slot = i;
+      S.placing = null;
+      return {};
+    }
+    if (S.chal.length) return null;
+    S.slot = i;
+    return {};
+  },
+
+  /* another player calls HITSTER! */
+  hitster(S: State, i: number): Result | null {
+    const o = S.players[i];
+    if (!o || i === S.cur || S.slot === null || S.placing !== null || o.chips < 1) return null;
+    if (S.chal.some((c) => c.pi === i) || freeSlots(S) < 1) return null;
+    o.chips--;
+    S.chal.push({ pi: i, slot: null });
+    S.placing = S.chal.length - 1;
+    S.hsNew = i;
+    S.hsAt = Date.now();
+    return { hs: true };
+  },
+
+  lock(S: State): Result | null {
+    if (S.slot === null || S.placing !== null) return null;
+    const song = S.mystery!;
+    const y = S.pool[song].y;
+    const c = S.players[S.cur].cards;
+    const valid = (i: number) => (i === 0 || S.pool[c[i - 1]].y <= y) && (i === c.length || y <= S.pool[c[i]].y);
+    const ok = valid(S.slot);
+    const chal = S.chal.map((x) => ({ pi: x.pi, slot: x.slot, ok: valid(x.slot!) }));
+    const th = ok ? undefined : chal.find((x) => x.ok);
+    if (ok) c.splice(S.slot, 0, song);
+    else if (th) {
+      const tc = S.players[th.pi].cards;
+      tc.splice(insertAt(S, tc, y), 0, song);
+    }
+    S.last = { id: song, ok, how: 'guess', chal, thief: th ? th.pi : null };
+    S.earned = false;
+    S.phase = 'reveal';
+    return { reveal: true, ok, thief: !!th };
+  },
+
+  buy(S: State): Result | null {
+    const p = S.players[S.cur];
+    if (p.chips < S.cost || S.chal.length) return null;
+    p.chips -= S.cost;
+    const song = S.mystery!;
+    p.cards.splice(insertAt(S, p.cards, S.pool[song].y), 0, song);
+    S.last = { id: song, ok: true, how: 'buy' };
+    S.earned = false;
+    S.phase = 'reveal';
+    return { reveal: true, ok: true };
+  },
+
+  skip(S: State): Result | null {
+    const p = S.players[S.cur];
+    if (p.chips < 1 || !S.deck.length || S.chal.length) return null;
+    p.chips--;
+    S.deck.unshift(S.mystery!);
+    S.mystery = S.deck.pop()!;
+    S.slot = null;
+    return { card: true };
+  },
+
+  /* skip an unplayable file without paying */
+  skipfree(S: State): Result {
+    if (S.deck.length) {
+      S.mystery = S.deck.pop()!;
+      S.slot = null;
+      return { card: true };
+    }
+    S.phase = 'end';
+    return { end: true };
+  },
+
+  earn(S: State): Result | null {
+    if (S.earned) return null;
+    S.players[S.cur].chips++;
+    S.earned = true;
+    return {};
+  },
+
+  next(S: State): Result {
+    S.chal = [];
+    S.placing = null;
+    S.hsAt = 0;
+    if (isOver(S)) {
+      S.phase = 'end';
+      return { end: true };
+    }
+    S.cur = (S.cur + 1) % S.players.length;
+    S.mystery = S.deck.pop()!;
+    S.slot = null;
+    S.phase = 'play';
+    return { card: true };
+  },
+
+  flip(S: State): Result {
+    S.flipped = true;
+    return { reveal: true };
+  },
+
+  draw(S: State): Result {
+    S.flipped = false;
+    S.mystery = S.deck.length ? S.deck.pop()! : null;
+    if (S.mystery !== null) S.drawn++;
+    return { card: true };
+  },
+};
+
+export type GameAction = keyof typeof GAME;
+
+export function ranking(S: State) {
+  const rk = S.players.slice().sort((a, b) => b.cards.length - a.cards.length || b.chips - a.chips);
+  let r = 0;
+  return rk.map((p, k) => {
+    if (k === 0 || p.cards.length !== rk[k - 1].cards.length || p.chips !== rk[k - 1].chips) r = k + 1;
+    return { ...p, rank: r };
+  });
+}
