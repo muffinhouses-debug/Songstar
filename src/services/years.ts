@@ -2,7 +2,7 @@
 import { songKey } from '../lib/songKey';
 import { loadFix, saveOwn } from '../lib/storage';
 import { S, emit } from '../store';
-import type { Song } from '../types';
+import type { Deck, Song } from '../types';
 
 export const yearStatus = { open: 0, error: false };
 
@@ -10,9 +10,12 @@ interface Answer {
   key: string;
   year: number | null;
   pending: boolean;
+  /** MusicBrainz could not be reached for this song. */
+  failed?: boolean;
 }
 
 export function applyYear(s: Song, found: number | null, fixes: Record<string, number | null>) {
+  s.mb = found;
   if (s.y0 === undefined) s.y0 = s.y;
   const fix = fixes[songKey(s)];
   if (fix !== undefined) {
@@ -27,37 +30,107 @@ export function applyYear(s: Song, found: number | null, fixes: Record<string, n
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function checkYears(songs: Song[]) {
-  let todo = songs.slice(0, 1000);
-  yearStatus.open += todo.length;
+/* The server drops what this tab asked for earlier. The id survives a reload, so that works there too. */
+function clientId() {
+  const KEY = 'songstar-client';
+  const fresh = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try {
+    const id = sessionStorage.getItem(KEY) || fresh;
+    sessionStorage.setItem(KEY, id);
+    return id;
+  } catch {
+    return fresh;
+  }
+}
+const client = clientId();
+
+async function ask(songs: Song[]): Promise<Answer[]> {
+  const res = await fetch('/api/years', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client, songs: songs.map((s) => ({ t: s.t, a: s.a })) }),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()).results;
+}
+
+/* playlists are checked on their own, local files and built-in decks only on request */
+const requested = new WeakSet<Deck>();
+const wanted = (d: Deck) => d.on && ((d.own && !d.local) || requested.has(d));
+
+let current = 0;
+/** The server may still be looking up songs for this tab. */
+let busy = false;
+
+/** Checks the selected playlists in the background. Call it whenever the selection changed: it replaces the previous run. */
+export async function syncYears() {
+  const run = ++current;
+  const gaveUp = new Set<string>();
+  let errors = 0;
   yearStatus.error = false;
-  emit();
-  while (todo.length) {
+  for (;;) {
+    const open = S.decks.filter(wanted).flatMap((d) => d.songs)
+      .filter((s) => s.mb === undefined && s.t.length + s.a.length < 500 && !gaveUp.has(songKey(s)));
+    yearStatus.open = open.length;
+    emit();
+    if (!open.length && !busy) return;
+    const batch = open.slice(0, 1000);
     let results: Answer[];
     try {
-      const res = await fetch('/api/years', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ songs: todo.map((s) => ({ t: s.t, a: s.a })) }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      results = (await res.json()).results;
+      busy = true;
+      /* an empty list tells the server to stop */
+      results = await ask(batch);
     } catch {
-      yearStatus.error = true;
-      break;
+      if (run !== current) return;
+      if (++errors >= 5) {
+        yearStatus.open = 0;
+        yearStatus.error = open.length > 0;
+        emit();
+        return;
+      }
+      await sleep(errors * 3000);
+      if (run !== current) return;
+      continue;
     }
+    if (run !== current) return;
+    errors = 0;
     const fixes = loadFix();
-    const rest: Song[] = [];
-    todo.forEach((s, i) => {
-      if (results[i].pending) rest.push(s);
-      else applyYear(s, results[i].year, fixes);
+    batch.forEach((s, i) => {
+      const { year, pending, failed } = results[i];
+      if (pending) return;
+      applyYear(s, year, fixes);
+      if (failed) {
+        delete s.mb;
+        gaveUp.add(songKey(s));
+      }
     });
-    yearStatus.open -= todo.length - rest.length;
-    todo = rest;
-    saveOwn(S.decks);
-    emit();
-    if (todo.length) await sleep(3000);
+    busy = results.some((r) => r.pending);
+    if (results.some((r) => !r.pending)) saveOwn(S.decks);
+    if (busy) {
+      yearStatus.open = open.filter((s) => s.mb === undefined && !gaveUp.has(songKey(s))).length;
+      emit();
+      await sleep(3000);
+      if (run !== current) return;
+    }
   }
-  yearStatus.open -= todo.length;
-  emit();
+}
+
+/** Asks again for every song in the selected decks. */
+export function recheckYears() {
+  for (const d of S.decks.filter((d) => d.on)) {
+    requested.add(d);
+    d.songs.forEach((s) => delete s.mb);
+  }
+  return syncYears();
+}
+
+/** Takes over years already found for the same songs in any loaded playlist. */
+export function withKnownYears(songs: Song[]) {
+  const known = new Map(S.decks.flatMap((d) => d.songs).filter((s) => s.mb != null).map((s) => [songKey(s), s.mb!]));
+  const fixes = loadFix();
+  for (const s of songs) {
+    const year = known.get(songKey(s));
+    if (year !== undefined) applyYear(s, year, fixes);
+  }
+  return songs;
 }

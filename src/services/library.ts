@@ -2,7 +2,7 @@
 import { saveOwn, saveSettings, withFix } from '../lib/storage';
 import { S, emit } from '../store';
 import type { Song } from '../types';
-import { checkYears } from './years';
+import { syncYears, withKnownYears } from './years';
 
 export interface Playlist {
   id: string;
@@ -11,9 +11,10 @@ export interface Playlist {
 }
 
 export function addDeck(name: string, sub: string, songs: Song[]) {
+  const checked = withKnownYears(withFix(songs.map((s) => ({ ...s, y0: s.y }))));
   S.decks = S.decks.filter((d) => !(d.own && !d.local && d.name === name));
   S.decks.forEach((d) => (d.on = false));
-  const deck = { name, sub, on: true, own: true, songs: withFix(songs.map((s) => ({ ...s, y0: s.y }))) };
+  const deck = { name, sub, on: true, own: true, songs: checked };
   S.decks.unshift(deck);
   S.play = 'game';
   saveOwn(S.decks);
@@ -21,5 +22,5 @@ export function addDeck(name: string, sub: string, songs: Song[]) {
   const miss = deck.songs.filter((s) => !s.y).length;
   S.msg = `„${name}“ mit ${songs.length} Songs geladen.` + (miss ? ` ${miss} Songs haben noch kein Jahr.` : '');
   emit();
-  void checkYears(deck.songs);
+  void syncYears();
 }

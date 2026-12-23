@@ -51,7 +51,7 @@ export function withFix(list: Song[]): Song[] {
   });
 }
 
-export function loadOwn(): { name: string; songs: Song[] }[] {
+export function loadOwn(): { name: string; on?: boolean; songs: Song[] }[] {
   try {
     const a = JSON.parse(localStorage.getItem(OWN_KEY) || '[]');
     return Array.isArray(a) ? a : [];
@@ -62,7 +62,7 @@ export function loadOwn(): { name: string; songs: Song[] }[] {
 
 export function saveOwn(decks: Deck[]) {
   try {
-    const own = decks.filter((d) => d.own && !d.local).map((d) => ({ name: d.name, songs: d.songs }));
+    const own = decks.filter((d) => d.own && !d.local).map((d) => ({ name: d.name, on: d.on, songs: d.songs }));
     localStorage.setItem(OWN_KEY, JSON.stringify(own));
   } catch {
     /* storage unavailable or full */

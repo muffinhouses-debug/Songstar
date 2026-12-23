@@ -58,24 +58,40 @@ export async function searchMusicBrainz(q: Query, agent: string): Promise<number
 }
 
 export function createYearQueue(db: Db, search: (q: Query) => Promise<number | null>, pause = 1100) {
-  const waiting = new Map<string, Query>();
+  /* what each browser tab still wants to know; tabs take turns */
+  const wanted = new Map<string, Map<string, Query>>();
   const failures = new Map<string, number>();
   let running = false;
   const TRIES = 10;
 
+  function next() {
+    for (const [client, list] of wanted) {
+      wanted.delete(client);
+      if (!list.size) continue;
+      wanted.set(client, list);
+      return list.entries().next().value!;
+    }
+  }
+
+  /** Takes a song off every list, or moves it to the end to try again later. */
+  function finish(key: string, again?: Query) {
+    for (const list of wanted.values()) if (list.delete(key) && again) list.set(key, again);
+  }
+
   async function work() {
     running = true;
-    for (const [key, q] of waiting) {
+    for (let song = next(); song; song = next()) {
+      const [key, q] = song;
       try {
         db.saveLookup(key, await search(q));
-        waiting.delete(key);
+        failures.delete(key);
+        finish(key);
       } catch (e) {
         console.warn('year lookup failed:', (e as Error).message);
         const n = (failures.get(key) || 0) + 1;
         failures.set(key, n);
-        waiting.delete(key);
-        /* try again at the end of the queue, then give up until someone asks again */
-        if (n < TRIES) waiting.set(key, q);
+        /* give up after a while until someone asks again */
+        finish(key, n < TRIES ? q : undefined);
         /* it answers 503 when busy, so back off */
         await new Promise((r) => setTimeout(r, pause * 3));
       }
@@ -84,19 +100,27 @@ export function createYearQueue(db: Db, search: (q: Query) => Promise<number | n
     running = false;
   }
 
-  return function ask(songs: Query[]) {
+  /** Replaces what this client asked for before, so songs it no longer needs are not looked up. */
+  return function ask(songs: Query[], client = '') {
+    const list = wanted.get(client) || new Map<string, Query>();
+    const keep = new Set<string>();
     const out = songs.map((q) => {
       const key = songKey(q);
       const hit = db.lookup(key);
       if (hit) return { key, year: hit.year, pending: false };
       if ((failures.get(key) || 0) >= TRIES) {
         failures.delete(key);
-        return { key, year: null, pending: false };
+        return { key, year: null, pending: false, failed: true };
       }
-      if (waiting.size < 5000) waiting.set(key, { t: q.t, a: q.a });
+      keep.add(key);
+      /* songs already on the list keep their place */
+      if (!list.has(key)) list.set(key, { t: q.t, a: q.a });
       return { key, year: null, pending: true };
     });
-    if (!running && waiting.size) void work();
+    for (const key of list.keys()) if (!keep.has(key)) list.delete(key);
+    if (list.size) wanted.set(client, list);
+    else wanted.delete(client);
+    if (!running && list.size) void work();
     return out;
   };
 }

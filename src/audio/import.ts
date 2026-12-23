@@ -1,5 +1,6 @@
 import { readTags } from '../lib/tags';
-import { withFix } from '../lib/storage';
+import { saveOwn, withFix } from '../lib/storage';
+import { syncYears } from '../services/years';
 import { S, emit } from '../store';
 import type { Song } from '../types';
 import { FILES } from './local';
@@ -54,5 +55,7 @@ export async function importAudio(list: File[]) {
     (miss
       ? ` ${miss} Songs haben kein Jahr in der Datei: trag es unter „Songliste prüfen“ ein, sonst bleiben sie draußen.`
       : ' Bei allen ist das Jahr dabei.');
+  saveOwn(S.decks);
   emit();
+  void syncYears();
 }
