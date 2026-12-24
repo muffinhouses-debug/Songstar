@@ -92,11 +92,14 @@ function buzz(device: any, times: number) {
   }
 }
 
-/** Asks for the Bluetooth address (subcommand 0x02), which identifies this very controller. */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Asks for the Bluetooth address (subcommand 0x02), which identifies this very controller; again if the request gets lost. */
 function readId(device: any) {
   return new Promise<string | null>((resolve) => {
     const done = (id: string | null) => {
       clearTimeout(timer);
+      clearInterval(again);
       device.removeEventListener('inputreport', onReply);
       resolve(id);
     };
@@ -104,7 +107,8 @@ function readId(device: any) {
       if (e.reportId !== 0x21 || e.data.byteLength < 24 || e.data.getUint8(13) !== 0x02) return;
       done(Array.from({ length: 6 }, (_, i) => e.data.getUint8(18 + i).toString(16).padStart(2, '0')).join(':'));
     };
-    const timer = setTimeout(() => done(null), 600);
+    const timer = setTimeout(() => done(null), 1500);
+    const again = setInterval(() => void send(device, 0x02, []), 250);
     device.addEventListener('inputreport', onReply);
     void send(device, 0x02, []);
   });
@@ -112,12 +116,31 @@ function readId(device: any) {
 
 const adding = new Set<any>();
 const joined = new Map<any, { pad: Pad; onReport: (e: any) => void }>();
+/** Joy-Cons that send full reports, the only ones with usable buttons and sticks. */
+const full = new Set<any>();
+const waking = new Set<any>();
+
+/** Switches to full reports. Just after connecting the command is often lost, so it repeats until they arrive. */
+async function wake(device: any, pad: Pad) {
+  if (waking.has(device)) return;
+  waking.add(device);
+  full.delete(device);
+  for (let i = 0; i < 20 && !full.has(device) && joined.has(device); i++) {
+    await send(device, 0x03, [0x30]);
+    await wait(250);
+  }
+  waking.delete(device);
+  if (!full.has(device) || !joined.has(device)) return;
+  await send(device, 0x48, [0x01]); /* vibration on */
+  pad.driver.light?.(pad.seat);
+  await readColor(device, pad);
+}
 
 /** Asks for the shell colour; replies get lost over Bluetooth now and then, so it asks again. */
 async function readColor(device: any, pad: Pad) {
   for (let i = 0; i < 5 && !pad.color && joined.has(device); i++) {
     await send(device, 0x10, [COLOR_ADDRESS & 0xff, COLOR_ADDRESS >> 8, 0, 0, 3]);
-    await new Promise((r) => setTimeout(r, 300));
+    await wait(300);
   }
 }
 
@@ -137,7 +160,12 @@ async function add(device: any) {
     });
     pad.upright = grips()[pad.id] ?? true;
     const onReport = (e: any) => {
-      if (e.reportId === 0x30) return feed(pad, parseReport(e.data, side, !!pad.upright));
+      /* a simple report means it is not, or no longer, in the full mode */
+      if (e.reportId === 0x3f) return void wake(device, pad);
+      if (e.reportId === 0x30) {
+        full.add(device);
+        return feed(pad, parseReport(e.data, side, !!pad.upright));
+      }
       const color = e.reportId === 0x21 && parseColor(e.data);
       if (!color || color === pad.color) return;
       pad.color = color;
@@ -145,9 +173,7 @@ async function add(device: any) {
     };
     joined.set(device, { pad, onReport });
     device.addEventListener('inputreport', onReport);
-    await send(device, 0x03, [0x30]); /* full reports with buttons and sticks */
-    await send(device, 0x48, [0x01]); /* vibration on */
-    void readColor(device, pad);
+    void wake(device, pad);
   } finally {
     adding.delete(device);
   }
@@ -157,6 +183,7 @@ function remove(device: any) {
   const entry = joined.get(device);
   if (!entry) return;
   joined.delete(device);
+  full.delete(device);
   device.removeEventListener('inputreport', entry.onReport);
   removePad(entry.pad);
 }
