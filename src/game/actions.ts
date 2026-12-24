@@ -19,12 +19,21 @@ function clearFlags() {
   S.hsNew = null;
 }
 
+let callTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Reveals the song once the time to call HITSTER! is over. */
+function syncCallTimer() {
+  clearTimeout(callTimer);
+  if (S.phase === 'play' && S.callUntil) callTimer = setTimeout(() => play('reveal'), S.callUntil - Date.now());
+}
+
 /** Applies a settings or screen change and re-renders. */
 export function update(change: () => void) {
   clearFlags();
   change();
   if (S.phase === 'setup' || S.phase === 'end') stopAudio();
   if (S.phase === 'setup') saveSettings(S);
+  syncCallTimer();
   emit();
 }
 
@@ -35,24 +44,27 @@ function startMusic() {
 /** Lets controllers answer a move with vibration. */
 export const resultListeners = new Set<(act: GameAction, r: Result) => void>();
 
-export function play(act: GameAction, i = 0) {
+/** Returns whether the action was allowed. */
+export function play(act: GameAction, i = 0): boolean {
   let r: Result | null = null;
   update(() => {
     r = GAME[act](S, i);
     if (r?.reveal) pickTransition();
   });
   const res = r as Result | null;
-  if (!res) return;
+  if (!res) return false;
   resultListeners.forEach((f) => f(act, res));
   if (res.reveal) {
     sfx(S.tx!);
     if (act !== 'flip') setTimeout(() => sfx(res.ok ? 'ok' : 'no'), 800);
   }
   if (res.end) setTimeout(() => sfx('fanfare'), 150);
+  if (act === 'lock' && !res.reveal) sfx('tick');
   if (res.hs) sfx('hitster');
   if (res.thief) setTimeout(() => sfx('ok'), 1500);
   if (act === 'next' || act === 'draw' || res.end) toTop();
   if (res.card) startMusic();
+  return true;
 }
 
 function pickTransition() {
@@ -70,6 +82,8 @@ export function newGame(keepPlayers: boolean) {
     resetAudio();
     start(S, keepPlayers);
   });
+  /* for the first player it is a turn like any other */
+  if (S.phase === 'play') resultListeners.forEach((f) => f('next', { card: true }));
   toTop();
   startMusic();
 }

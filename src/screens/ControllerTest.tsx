@@ -1,8 +1,9 @@
 /* /controller: check pairing and buttons before playing. */
 import { UnknownPads } from '../components/Controllers';
 import { gripName, PadIcon } from '../components/PadIcon';
+import { FEEL_LABEL, type Feel } from '../input/haptics';
 import { connect, supported, turnGrip } from '../input/joycon';
-import { padSignal, pads, rumble, type Button as Pressed, type Side } from '../input/pads';
+import { padSignal, pads, vibrate, type Button as Pressed, type Side } from '../input/pads';
 import { Button, Panel } from '../components/ui';
 
 const names = (side?: Side, upright?: boolean): [Pressed, string][] => [
@@ -37,7 +38,6 @@ export function ControllerTest() {
                   <Button variant="ghost" size="sm" onClick={() => turnGrip(p)}>Gehalten: {gripName(p)}</Button>
                 </span>
               )}
-              <Button variant="ghost" size="sm" onClick={() => rumble(p.seat, 2)}>Vibrieren</Button>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               {names(p.driver.side, p.upright).map(([k, label]) => (
@@ -46,6 +46,12 @@ export function ControllerTest() {
               <span class="relative ml-2 size-20 rounded-full bg-white/15" role="img" aria-label={`Stick ${p.x.toFixed(1)} ${p.y.toFixed(1)}`}>
                 <i class="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime" style={{ left: 50 + p.x * 35 + '%', top: 50 - p.y * 35 + '%' }} />
               </span>
+            </div>
+            <h3 class="mt-4 mb-2 text-base">Vibration ausprobieren</h3>
+            <div class="flex flex-wrap gap-2">
+              {(Object.entries(FEEL_LABEL) as [Feel, string][]).map(([feel, label]) => (
+                <Button key={feel} variant="ghost" size="sm" onClick={() => vibrate(p, feel)}>{label}</Button>
+              ))}
             </div>
           </Panel>
         ))}

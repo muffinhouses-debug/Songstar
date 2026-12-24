@@ -6,8 +6,9 @@ import { spotlight } from '../characters/spotlight';
 import { isTaken, newGame, openSelect, pickChar, play, resultListeners, setReady, takeBackReady, update } from '../game/actions';
 import { buildPool } from '../game/rules';
 import { S } from '../store';
-import { command, type Command } from './commands';
+import { command, isCall, type Command } from './commands';
 import { initGamepads } from './gamepad';
+import { cues } from './haptics';
 import { initJoycons, turnGrip } from './joycon';
 import { listeners, masterSeat, pads, rumble } from './pads';
 
@@ -26,7 +27,7 @@ function start() {
 
 export function run(c: Command) {
   switch (c.kind) {
-    case 'play': return play(c.act, c.i);
+    case 'play': return void play(c.act, c.i);
     case 'cursor': return update(() => (S.cursor = c.i));
     case 'start': return start();
     case 'again': return newGame(true);
@@ -35,13 +36,20 @@ export function run(c: Command) {
     case 'spotlight':
       spotlight(c.player);
       sfx('here', c.player);
-      return rumble(c.player);
+      return rumble(c.player, 'here');
     case 'grip': {
       const pad = pads.find((p) => p.seat === c.player);
       return pad && turnGrip(pad);
     }
-    case 'ready': return setReady(c.player, true);
-    case 'unready': return takeBackReady(c.player);
+    case 'ready':
+      setReady(c.player, true);
+      rumble(c.player, 'tick');
+      /* only this one can start the game now */
+      if (S.sel!.ready.every(Boolean)) setTimeout(() => S.sel?.ready.every(Boolean) && S.phase === 'select' && rumble(masterSeat(), 'turn'), 350);
+      return;
+    case 'unready':
+      takeBackReady(c.player);
+      return rumble(c.player, 'tick');
   }
 }
 
@@ -53,13 +61,20 @@ export function initControllers() {
 export function startControllers() {
   listeners.add((seat, button, held) => {
     const c = command(S, seat, button, held, seat === masterSeat());
-    if (c) run(c);
+    if (c?.kind === 'play') {
+      /* a long press to spend chips without having enough */
+      if (!play(c.act, c.i)) rumble(seat, 'nope');
+    } else if (c) run(c);
+    else if (S.phase === 'play' && !held && isCall(button) && S.players[seat]) rumble(seat, 'nope');
   });
-  resultListeners.add((_act, r) => {
+  resultListeners.add((act, r) => {
     if (!pads.length) return;
-    if (r.hs) rumble(S.cur, 2);
-    if (r.reveal && r.ok !== undefined) rumble(S.cur, r.ok ? 1 : 3);
-    if (r.card && S.phase === 'play') rumble(S.cur);
+    const { phase, callUntil, last } = S;
+    for (const { player, feel, at, pitch } of cues(S, act, r)) {
+      if (!at) rumble(player, feel, pitch);
+      /* dropped if the game has moved on by then */
+      else setTimeout(() => S.phase === phase && S.callUntil === callUntil && S.last === last && rumble(player, feel, pitch), at);
+    }
   });
   initControllers();
 }

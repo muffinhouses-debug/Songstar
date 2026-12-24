@@ -46,7 +46,7 @@ Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person sp
 | Taste | Wirkung |
 |---|---|
 | Stick oder Steuerkreuz | Lücke, Jahreskiste oder Charakter wählen (auf der Tastatur: Pfeile, Enter) |
-| Rechts | bestätigen, aufdecken, weiter |
+| Rechts | bestätigen, einloggen, weiter |
 | Schultertasten oder oben | Hitster! rufen |
 | Schultertasten | bei der Charakterwahl: die eigene Figur springt hervor |
 | Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
@@ -55,6 +55,22 @@ Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person sp
 
 Schultertasten sind am Joy-Con SL und SR, hochkant auch L / ZL und R / ZR. Quer gehalten sind L / ZL und R / ZR nicht belegt.
 
+Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spielen dabei auch Tonhöhen, passend zu den Sounds; andere Controller haben nur einen schweren und einen leichten Motor, dort zählt der Rhythmus. Auf `/controller` lässt sich jedes Muster ausprobieren.
+
+| Vibration | Bedeutung |
+|---|---|
+| einmal kräftig | Das bist du: Controller verbunden, oder Schultertaste bei der Charakterwahl |
+| zweimal, ansteigend | Du bist dran; bei Controller 1 auch: alle sind bereit, du kannst starten |
+| ganz kurz | Angenommen: eingeloggt, bereit, übersprungen |
+| einmal mittel, am Ende drei Ticks, jeder höher | Du kannst jetzt Hitster! rufen; die Ticks sind die letzten drei Sekunden |
+| ein harter Schlag | Dein Hitster!-Ruf zählt |
+| dreimal hart, hoch-tief-hoch | Jemand ruft Hitster! gegen dich |
+| kurz, kurz, lang, ansteigend | Du bekommst die Karte |
+| ein langes, fallendes Brummen | Leider falsch |
+| leicht, dann stärker | Chip bekommen |
+| zweimal ganz kurz und dumpf | Geht gerade nicht, etwa Hitster! ohne Chips oder vor dem Einloggen |
+| die Melodie der Fanfare | Du hast gewonnen |
+
 ## Funktionen
 
 - **Eigene Musik:** MP3, M4A, FLAC, OGG, OPUS, WAV als Dateien oder ganzer Ordner. Titel, Interpret und Jahr kommen aus den Datei-Tags, sonst aus dem Dateinamen („Interpret - Titel (1999).mp3“). Die Dateien bleiben auf dem Gerät.
@@ -62,6 +78,7 @@ Schultertasten sind am Joy-Con SL und SR, hochkant auch L / ZL und R / ZR. Quer 
 - **Abspielmodi:** normal, rückwärts, hochgepitcht, tiefgepitcht oder zufällig gemischt; Start am Anfang, ab 0:30 oder an einer zufälligen Stelle.
 - **Charaktere:** Auswahl im Kampfspiel-Stil, tanzender Charakter auf der Bühne, Reaktion auf richtig/falsch, Siegerehrung mit Podest und Konfetti.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
+- **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
 - **Originaljahre:** MusicBrainz korrigiert im Hintergrund die Jahre der gewählten Playlist (Remasters, Best-ofs) und merkt sich die Ergebnisse; Unsicheres ist in der Songliste markiert.
@@ -78,7 +95,7 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
+| `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `reveal`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
 | `src/screens`, `src/components` | Oberfläche. Die Spielbildschirme liegen auf einer Bühne (`GameStage.tsx`, `src/lib/fit.ts`), die auf das Fenster skaliert und nie scrollt; nur das Setup ist eine normale Seite. |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
 | `src/services` | Anmeldung, Playlists und Jahres-Abgleich |
