@@ -46,7 +46,7 @@ function Reactor({ pi, mood, label, ok, small, wide }: { pi: number; mood: 'chee
     <div class={`reactor relative grid content-end justify-items-center overflow-hidden rounded-[22px] px-3 pt-4 pb-3 ${ok ? 'bg-[linear-gradient(180deg,#1a7a3c,#0d3f22)]' : 'bg-[linear-gradient(180deg,#5a1a44,#2a0d22)]'} ${small ? 'min-h-[200px]' : 'min-h-[320px] h-full max-[560px]:min-h-[240px]'} ${wide ? 'max-[900px]:col-span-2' : ''}`} style={{ '--pc': PLAYER_COLORS[pi] }}>
       <span class="absolute top-3 left-3 rounded-md bg-(--pc) px-2 py-0.5 font-display text-xs text-dark">P{pi + 1}</span>
       <div class={`pop font-display leading-none ${small ? 'text-2xl' : 'text-[clamp(24px,4vw,44px)]'} ${ok ? 'text-lime' : 'text-pink'}`}>{label}</div>
-      <div class={`figbox relative aspect-[200/220] ${small ? 'w-[min(100%,150px)]' : 'w-[min(100%,250px)]'}`}><Figure id={o.char} mode={mood} /></div>
+      <div class={`figbox relative aspect-[200/220] ${small ? 'w-[min(100%,150px)]' : 'w-[min(100%,250px)]'}`}><Figure id={o.char} mode={mood} bg /></div>
       <b class="mt-1 max-w-full truncate text-lg">{o.name}</b>
     </div>
   );

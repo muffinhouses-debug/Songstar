@@ -2,7 +2,7 @@
    (see public/chars/README.md). List the files that exist in "bilder", e.g. bilder: ['pick', 'dance']. */
 import { S } from '../store';
 
-export type ImageKind = 'pick' | 'dance' | 'right' | 'wrong' | 'hitster' | 'win' | 'podium';
+export type ImageKind = 'pick' | 'dance' | 'right' | 'wrong' | 'hitster' | 'win' | 'podium' | 'backdrop';
 export type Mood = 'idle' | 'dance' | 'win' | 'clap' | 'cheer' | 'sad' | 'pose';
 
 export interface Character {
@@ -27,11 +27,11 @@ const HOST: Character = { id: 'host', name: 'DJ', color: '#ffffff', acc: 'shades
 
 const FILE_NAMES: Record<ImageKind, string> = {
   pick: 'auswahl.png', dance: 'tanz.gif', right: 'richtig.gif', wrong: 'falsch.gif',
-  hitster: 'hitster.gif', win: 'sieg.gif', podium: 'podest.gif',
+  hitster: 'hitster.gif', win: 'sieg.gif', podium: 'podest.gif', backdrop: 'hintergrund.png',
 };
 export const IMAGE_KINDS: [ImageKind, string][] = [
   ['pick', 'Auswahlbild'], ['dance', 'Tanz'], ['right', 'Richtig'], ['wrong', 'Falsch'],
-  ['hitster', 'Hitster!'], ['win', 'Sieg'], ['podium', 'Podest'],
+  ['hitster', 'Hitster!'], ['win', 'Sieg'], ['podium', 'Podest'], ['backdrop', 'Hintergrund'],
 ];
 const FALLBACKS: Record<ImageKind, ImageKind[]> = {
   pick: ['pick', 'dance'],
@@ -41,7 +41,11 @@ const FALLBACKS: Record<ImageKind, ImageKind[]> = {
   hitster: ['hitster', 'win', 'dance', 'pick'],
   win: ['win', 'dance', 'pick'],
   podium: ['podium', 'win', 'pick'],
+  backdrop: ['backdrop'],
 };
+
+/* true once public/chars/hintergrund.png exists: one backdrop behind every character that has none of its own */
+export const HINTERGRUND_FUER_ALLE = false;
 
 /** Pictures loaded in the workshop: this browser only, until the page reloads. */
 export const workshopImages: Record<string, Partial<Record<ImageKind, string>>> = {};
@@ -58,3 +62,6 @@ export function charImage(id: string, kind: ImageKind): string | null {
   }
   return null;
 }
+
+/** What stands behind a character instead of the drawn circle: its own backdrop, else the shared one. */
+export const backdropOf = (id: string) => charImage(id, 'backdrop') || (HINTERGRUND_FUER_ALLE ? 'chars/hintergrund.png' : null);

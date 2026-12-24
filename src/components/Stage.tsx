@@ -50,7 +50,7 @@ export const Turn = () => (
 
 export const Spot = ({ mode, children }: { mode: 'dance' | 'cheer' | 'sad'; children?: preact.ComponentChildren }) => (
   <div class="relative flex w-full flex-wrap items-end justify-center gap-3">
-    <div class="figbox relative aspect-[200/220] w-[min(60vw,230px)]"><Figure id={S.players[S.cur].char} mode={mode} /></div>
+    <div class="figbox relative aspect-[200/220] w-[min(60vw,230px)]"><Figure id={S.players[S.cur].char} mode={mode} bg /></div>
     {children}
   </div>
 );
@@ -63,7 +63,7 @@ export function Bench({ last }: { last: LastReveal | null }) {
         const o = S.players[c.pi];
         return (
           <div key={c.pi} class={`grid w-[78px] justify-items-center ${!last && c.pi === S.hsNew ? 'hs-enter' : ''}`} style={{ '--pc': PLAYER_COLORS[c.pi] }}>
-            <div class="bfw relative aspect-[200/220] w-[78px]"><Figure id={o.char} mode={!last ? 'pose' : last.thief === c.pi ? 'cheer' : 'sad'} /></div>
+            <div class="bfw relative aspect-[200/220] w-[78px]"><Figure id={o.char} mode={!last ? 'pose' : last.thief === c.pi ? 'cheer' : 'sad'} bg /></div>
             <small class="max-w-full truncate rounded-full bg-(--pc) px-2 py-px text-xs font-bold text-dark">{o.name}</small>
           </div>
         );
@@ -81,7 +81,7 @@ export function HitsterOverlay() {
         const o = S.players[c.pi];
         return (
           <div key={c.pi} class="grid w-[min(40vw,250px)] justify-items-center" style={{ '--pc': PLAYER_COLORS[c.pi] }}>
-            <div class="hsfig relative aspect-[200/220] w-full"><Figure id={o.char} mode="pose" /></div>
+            <div class="hsfig relative aspect-[200/220] w-full"><Figure id={o.char} mode="pose" bg /></div>
             <div class="relative w-full -skew-x-8 rounded-t-[14px] bg-(--pc) px-[18px] pt-1.5 pb-2.5 text-center font-display text-[clamp(24px,5vw,42px)] leading-none text-white [text-shadow:0_3px_0_rgba(0,0,0,.28)]">
               HITSTER!<small class="block font-sans text-[15px] font-bold [text-shadow:none]">{o.name}</small>
             </div>

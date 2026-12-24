@@ -64,7 +64,7 @@ function Ceremony() {
           {order.map(([p, pos]) =>
             p ? (
               <div key={pos} class="grid min-w-0 justify-items-center gap-1.5">
-                <div class={`pf relative aspect-[200/220] ${pos === 1 ? 'w-[min(100%,200px)]' : 'w-[min(100%,160px)]'}`}><Figure id={p.char} mode={p.rank === 1 ? 'win' : 'clap'} /></div>
+                <div class={`pf relative aspect-[200/220] ${pos === 1 ? 'w-[min(100%,200px)]' : 'w-[min(100%,160px)]'}`}><Figure id={p.char} mode={p.rank === 1 ? 'win' : 'clap'} bg /></div>
                 <div class={`grid w-full content-start justify-items-center rounded-t-2xl pt-3 font-display text-[clamp(32px,5vw,56px)] leading-none text-dark ${STEPS[pos]}`}>{p.rank}</div>
                 <div class="text-[clamp(15px,2vw,19px)] font-bold leading-[1.15] wrap-anywhere">{p.name}</div>
                 <div class="mb-4 text-[13px] opacity-85">{cardTxt(p.cards.length)}</div>

@@ -81,7 +81,7 @@ function PlayerColumn({ i }: { i: number }) {
       )}
       <button class="pfig relative grid aspect-[160/260] w-full place-items-end justify-items-center overflow-hidden rounded-t-[18px] border-0 p-0" aria-label={`P${i + 1} ${playerName(i)}: ${charName(r.char)}${rdy ? ', bereit – antippen zum Ändern' : ', Charakter wählen'}`} onClick={() => editPlayer(i)}>
         <span class="absolute top-2 left-3 z-2 font-display text-xl text-(--pc) [text-shadow:0_2px_0_rgba(0,0,0,.4)]">P{i + 1}</span>
-        <span class={`relative aspect-[200/220] w-[122%] max-w-none translate-y-[7%] ${shown !== r.char ? 'opacity-80' : ''}`}><Figure id={shown} mode={rdy ? 'cheer' : active ? 'dance' : 'idle'} /></span>
+        <span class={`relative aspect-[200/220] w-[122%] max-w-none translate-y-[7%] ${shown !== r.char ? 'opacity-80' : ''}`}><Figure id={shown} mode={rdy ? 'cheer' : active ? 'dance' : 'idle'} bg /></span>
         {rdy && <span class="ready-stamp">Bereit</span>}
       </button>
       <div class="banner relative z-2 -mt-3 -skew-x-8 truncate bg-(--pc) px-3 py-1.5 text-center font-display text-[clamp(13px,1.8vw,20px)] uppercase leading-none text-dark">{charName(shown)}</div>

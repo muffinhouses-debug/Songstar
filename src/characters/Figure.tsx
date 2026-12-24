@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { charImage, charName, charOf, type Character, type ImageKind, type Mood } from './chars';
+import { backdropOf, charImage, charName, charOf, type Character, type ImageKind, type Mood } from './chars';
 
 const INK = '#10121a';
 
@@ -75,16 +75,18 @@ const KIND_FOR_MOOD: Record<Mood, ImageKind> = {
 };
 
 /** A character in one mood, as artwork if there is some, otherwise as a placeholder figure. */
-export function Figure({ id, mode, cls = '' }: { id: string; mode: Mood; cls?: string }) {
+/* With bg, a drawn backdrop goes behind the figure on the same canvas, in place of the CSS circle. */
+export function Figure({ id, mode, cls = '', bg = false }: { id: string; mode: Mood; cls?: string; bg?: boolean }) {
+  const back = bg ? backdropOf(id) : null;
   const url = charImage(id, KIND_FOR_MOOD[mode]);
-  if (!url) return <Placeholder c={charOf(id)} mode={mode} cls={cls} />;
-  const still = mode === 'dance' ? charImage(id, 'pick') : null;
-  return (
+  const still = url && mode === 'dance' ? charImage(id, 'pick') : null;
+  const fig = !url ? <Placeholder c={charOf(id)} mode={mode} cls={cls} /> : (
     <div class={`cfig ${cls}`} data-mode={mode}>
       <img class="mv" src={url} alt={charName(id)} />
       {still && still !== url && <img class="still" src={still} alt="" />}
     </div>
   );
+  return back ? <><img class="fbd" src={back} alt="" />{fig}</> : fig;
 }
 
 export const Avatar = ({ id, cls = '' }: { id: string; cls?: string }) => (
