@@ -54,19 +54,39 @@ async function login() {
   );
 }
 
+const RETRY_AFTER = [500, 1000, 2000];
+
+/* Spotify now and then answers a valid request with 502 or another 5xx, and the same request works a moment later.
+   Only for requests that may safely run twice. */
+async function retrying(request: () => Promise<Response>, wanted = () => true) {
+  let res = await request();
+  for (const ms of RETRY_AFTER) {
+    if (res.status < 500) break;
+    await new Promise((done) => setTimeout(done, ms));
+    if (!wanted()) break;
+    res = await request();
+  }
+  return res;
+}
+
+const failure = (status: number) =>
+  new Error(status >= 500 ? `Spotify hat gerade eine Störung (Fehler ${status}). Versuch es gleich noch einmal.` : 'Spotify antwortet mit Fehler ' + status);
+
 /** Spotify no longer accepts the refresh token: expired after six months, or access was revoked. */
 class SignInExpired extends Error {}
 
 async function requestToken(params: Record<string, string>) {
   let res: Response;
   try {
-    res = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: clientId, ...params }) });
+    const request = () => fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: clientId, ...params }) });
+    /* a sign-in code works only once */
+    res = await (params.grant_type === 'refresh_token' ? retrying(request) : request());
   } catch {
     throw new Error('Spotify ist gerade nicht erreichbar.');
   }
   const body = await res.json().catch(() => ({}));
   if (body.error === 'invalid_grant') throw new SignInExpired('Die Spotify-Anmeldung ist abgelaufen. Bitte melde dich neu an.');
-  if (!res.ok || !body.access_token) throw new Error(body.error_description || 'Spotify antwortet mit Fehler ' + res.status);
+  if (!res.ok || !body.access_token) throw body.error_description ? new Error(body.error_description) : failure(res.status);
   store({ access: body.access_token, refresh: body.refresh_token || params.refresh_token, until: Date.now() + (body.expires_in - 60) * 1000 });
 }
 
@@ -99,16 +119,14 @@ export async function accessToken() {
   return token.access;
 }
 
-async function api(path: string, init: RequestInit = {}) {
-  const res = await fetch('https://api.spotify.com/v1' + path, {
-    ...init,
-    headers: { Authorization: 'Bearer ' + (await accessToken()), 'Content-Type': 'application/json' },
-  });
+async function api(path: string, init: RequestInit = {}, wanted?: () => boolean) {
+  const headers = { Authorization: 'Bearer ' + (await accessToken()), 'Content-Type': 'application/json' };
+  const res = await retrying(() => fetch('https://api.spotify.com/v1' + path, { ...init, headers }), wanted);
   if (res.status === 403)
     throw new Error(path.startsWith('/playlists')
       ? 'Spotify gibt diese Playlist nicht heraus. Es geht nur mit eigenen oder gemeinsamen Playlists.'
       : 'Spotify lehnt ab. Ist dein Konto in der App freigeschaltet und hat es Premium?');
-  if (!res.ok) throw new Error('Spotify antwortet mit Fehler ' + res.status);
+  if (!res.ok) throw failure(res.status);
   const text = await res.text();
   return text && res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : null;
 }
@@ -212,6 +230,9 @@ function loadSdk() {
 
 const time = () => (state ? state.position + (state.paused ? 0 : (Date.now() - state.at) / 1000) : 0);
 
+/* Counts up with every play and pause, so a retry never starts a song the game has moved on from. */
+let playRequest = 0;
+
 const engine: Engine = {
   ready: () => status.connected && status.ready,
   async resolve(song) {
@@ -225,13 +246,17 @@ const engine: Engine = {
   },
   async play(song, start) {
     state = null;
+    const mine = ++playRequest;
     await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
       method: 'PUT',
       body: JSON.stringify({ uris: [spotifyUri(song)], position_ms: Math.round(start * 1000) }),
-    });
+    }, () => mine === playRequest);
   },
   toggle: () => void player?.togglePlay(),
-  pause: () => void player?.pause(),
+  pause() {
+    playRequest++;
+    void player?.pause();
+  },
   seek: (t) => void player?.seek(Math.round(t * 1000)),
   time,
   duration: () => state?.duration ?? NaN,
