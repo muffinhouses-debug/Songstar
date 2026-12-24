@@ -26,19 +26,23 @@ export function ChipStack({ n, class: cls = '' }: { n: number; class?: string })
   );
 }
 
+const SPEND = 'leading-tight whitespace-nowrap not-wide:flex-col not-wide:gap-0 not-wide:px-1! not-wide:text-[13px]!';
+
 export function ChipBox() {
   const p = S.players[S.cur];
   return (
-    <div class="grid content-start gap-2 rounded-[22px] bg-(--soft) p-4">
-      <div class="flex items-center gap-3">
-        <ChipStack n={p.chips} class="w-[84px] flex-none" />
+    <div class="flex flex-none items-center gap-4 rounded-[22px] bg-(--soft) p-3 not-wide:rounded-none not-wide:bg-transparent not-wide:p-0 tall:order-3">
+      <div class="flex flex-none items-center gap-2 not-wide:hidden">
+        <ChipStack n={p.chips} class="w-16 flex-none" />
         <div>
           <div class="font-display text-[44px] leading-none">{p.chips}</div>
           <div class="text-sm font-bold opacity-85">{p.chips === 1 ? 'Chip' : 'Chips'}</div>
         </div>
       </div>
-      <Button variant="ghost" size="sm" disabled={p.chips < S.cost || S.chal.length > 0} onClick={() => play('buy')}>Karte holen · {chipTxt(S.cost)}</Button>
-      <Button variant="ghost" size="sm" disabled={p.chips < 1 || !S.deck.length || S.chal.length > 0} onClick={() => play('skip')}>Überspringen · 1 Chip</Button>
+      <div class="grid flex-1 gap-2 not-wide:grid-cols-2">
+        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < S.cost || S.chal.length > 0} onClick={() => play('buy')}>Karte holen <small>{chipTxt(S.cost)}</small></Button>
+        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < 1 || !S.deck.length || S.chal.length > 0} onClick={() => play('skip')}>Überspringen <small>1 Chip</small></Button>
+      </div>
     </div>
   );
 }
@@ -66,12 +70,12 @@ export function HitsterZone() {
   const placing = S.placing !== null;
   const fresh = S.hsAt && Date.now() - S.hsAt < 2300;
   return (
-    <div class="hzone relative grid min-h-[232px] content-between gap-3 overflow-hidden rounded-[22px] p-4">
-      <div class="flex min-h-[140px] flex-wrap items-end justify-center gap-4">
+    <div class="hzone relative flex flex-none flex-col gap-3 overflow-hidden rounded-[22px] p-4 not-wide:rounded-2xl not-wide:p-1.5 tall:order-4">
+      <div class="flex h-[128px] items-end not-wide:hidden justify-center gap-4">
         {S.chal.length ? S.chal.map((c) => (
-          <div key={c.pi + '-' + (fresh ? S.hsAt : 0)} class="grid justify-items-center gap-1" style={{ '--pc': PLAYER_COLORS[c.pi] }}>
-            <div class="h-[118px]"><Slam color={PLAYER_COLORS[c.pi]} /></div>
-            <span class="-skew-x-8 rounded-md bg-(--pc) px-3 py-0.5 font-display text-lg leading-tight text-white [text-shadow:0_2px_0_rgba(0,0,0,.3)]">HITSTER! {S.players[c.pi].name}</span>
+          <div key={c.pi + '-' + (fresh ? S.hsAt : 0)} class="grid min-w-0 flex-[0_1_auto] justify-items-center gap-1" style={{ '--pc': PLAYER_COLORS[c.pi] }}>
+            <div class="h-[92px]"><Slam color={PLAYER_COLORS[c.pi]} /></div>
+            <span class="max-w-full -skew-x-8 truncate rounded-md bg-(--pc) px-3 py-0.5 font-display text-base leading-tight text-white [text-shadow:0_2px_0_rgba(0,0,0,.3)]">HITSTER! {S.players[c.pi].name}</span>
           </div>
         )) : (
           <p class="m-0 max-w-[46ch] self-center text-center text-[15px] opacity-85">
@@ -79,16 +83,16 @@ export function HitsterZone() {
           </p>
         )}
       </div>
-      <div class="flex flex-wrap justify-center gap-2">
+      <div class="flex justify-center gap-2 not-wide:gap-1">
         {S.players.map((o, i) => {
           if (i === S.cur) return null;
           const c = S.chal.find((x) => x.pi === i);
           const disabled = S.slot === null || placing || !!c || o.chips < 1 || freeSlots(S) < 1;
-          const status = c ? (c.slot === null ? 'wählt eine Lücke …' : 'ist dabei') : o.chips < 1 ? 'keine Chips' : `Hitster! · ${chipTxt(o.chips)}`;
+          const status = c ? (c.slot === null ? 'wählt eine Lücke …' : 'ist dabei') : o.chips < 1 ? 'keine Chips' : 'Hitster!';
           return (
-            <button key={i} class="group flex min-h-[52px] items-center gap-2 rounded-full border-0 bg-(--pc) py-1 pr-4 pl-1 text-left text-dark disabled:cursor-not-allowed disabled:bg-white/14 disabled:text-white" style={{ '--pc': PLAYER_COLORS[i] }} disabled={disabled} onClick={() => play('hitster', i)}>
-              <span class="flex group-disabled:opacity-60"><Avatar id={o.char} /></span>
-              <span><b class="block font-display text-[15px] font-normal leading-[1.1]">{o.name}</b><small class="text-xs font-bold">{status}</small></span>
+            <button key={i} class="group flex min-h-[52px] max-w-[220px] flex-1 items-center gap-2 overflow-hidden rounded-full not-wide:min-h-11 not-wide:justify-center not-wide:rounded-xl not-wide:px-1.5 border-0 bg-(--pc) py-1 pr-4 pl-1 text-left text-dark disabled:cursor-not-allowed disabled:bg-white/14 disabled:text-white" style={{ '--pc': PLAYER_COLORS[i] }} disabled={disabled} onClick={() => play('hitster', i)}>
+              <span class="flex flex-none group-disabled:opacity-60 not-wide:hidden"><Avatar id={o.char} /></span>
+              <span class="not-wide:text-center"><b class="block truncate font-display text-[15px] not-wide:text-[13px] font-normal leading-[1.1]">{o.name}</b><small class="block truncate text-xs font-bold not-wide:text-[11px]">{status}</small></span>
             </button>
           );
         })}

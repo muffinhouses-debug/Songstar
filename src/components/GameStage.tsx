@@ -1,0 +1,73 @@
+/* The full-window stage of the game screens. Nothing in it scrolls the page: the stage is scaled to the window. */
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { toSetup } from '../game/actions';
+import { fitStage } from '../lib/fit';
+
+export function GameStage({ children }: { children: ComponentChildren }) {
+  const shell = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(() => fitStage(window.innerWidth, window.innerHeight));
+  useLayoutEffect(() => {
+    const el = shell.current!;
+    const measure = () => el.clientWidth && el.clientHeight && setFit(fitStage(el.clientWidth, el.clientHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={shell} class="fixed inset-x-0 top-0 h-dvh touch-manipulation overflow-clip overscroll-none select-none">
+      <main
+        data-layout={fit.layout}
+        class="stage relative flex origin-top-left flex-col gap-3 overflow-clip p-4 compact:gap-2 compact:p-2.5 tall:gap-2 tall:p-2.5"
+        style={{ width: fit.width + 'px', height: fit.height + 'px', transform: `scale(${fit.scale})` }}
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
+
+const HUD_BUTTON =
+  'grid size-11 flex-none place-items-center rounded-xl border-0 bg-white/14 text-white hover:bg-white/24 not-wide:size-10 [&_svg]:size-5';
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d={d} /></svg>
+);
+
+function FullscreenButton() {
+  const [on, setOn] = useState(!!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  if (!document.fullscreenEnabled) return null;
+  const label = on ? 'Vollbild beenden' : 'Vollbild';
+  const toggle = () => (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  return (
+    <button class={HUD_BUTTON} aria-label={label} title={label} onClick={toggle}>
+      <Icon d={on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
+    </button>
+  );
+}
+
+export const HudButtons = () => (
+  <div class="flex flex-none gap-1.5">
+    <FullscreenButton />
+    <button class={HUD_BUTTON} aria-label="Zum Setup" title="Zum Setup" onClick={toSetup}><Icon d="M6 6l12 12M18 6L6 18" /></button>
+  </div>
+);
+
+/** Fills the free space and centres the largest square that fits in it. */
+export const FitSquare = ({ class: cls = '', children }: { class?: string; children: ComponentChildren }) => (
+  <div class={`grid min-h-0 w-full flex-1 place-items-center [container-type:size] ${cls}`}>
+    <div class="relative size-[min(100cqw,100cqh)]">{children}</div>
+  </div>
+);
+
+/** Moves a strip so that one of its children is in the middle, without scrolling anything else. */
+export function centerIn(strip: HTMLElement | null, el: Element | null | undefined) {
+  if (!strip || !el || strip.scrollWidth <= strip.clientWidth) return;
+  const item = el as HTMLElement;
+  strip.scrollTo({ left: item.offsetLeft + item.offsetWidth / 2 - strip.clientWidth / 2, behavior: 'smooth' });
+}

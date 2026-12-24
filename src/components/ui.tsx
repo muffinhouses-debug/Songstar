@@ -15,11 +15,11 @@ export const UploadIcon = () => (
 );
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-full border-0 font-bold no-underline transition-transform duration-100 active:scale-[.97] disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:size-[18px] [&_svg]:flex-none';
+  'inline-flex items-center justify-center gap-2 rounded-full border-0 font-bold no-underline transition-[transform,box-shadow] duration-100 active:translate-y-[3px] disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:size-[18px] [&_svg]:flex-none';
 const VARIANTS = {
-  lime: 'bg-lime text-dark',
+  lime: 'bg-lime text-dark shadow-[0_4px_0_rgba(0,0,0,.28)] active:shadow-none',
   ghost: 'bg-transparent text-white shadow-[inset_0_0_0_2px_rgba(255,255,255,.6)]',
-  white: 'bg-white text-dark',
+  white: 'bg-white text-dark shadow-[0_4px_0_rgba(0,0,0,.28)] active:shadow-none',
   player: 'bg-(--pc) text-dark',
 };
 const SIZES = { md: 'min-h-12 px-5', sm: 'min-h-11 px-4 text-[15px]', lg: 'min-h-14 px-7 text-lg' };

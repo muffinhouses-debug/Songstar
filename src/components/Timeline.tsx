@@ -38,7 +38,7 @@ export function Timeline({ player, interactive, newId, cardSize }: {
   };
 
   return (
-    <div class="flex snap-x snap-proximity scroll-p-5 items-stretch gap-1.5 overflow-x-auto px-1 pt-2.5 pb-4 *:snap-center">
+    <div class="flex snap-x snap-proximity scroll-p-5 items-stretch gap-1.5 overflow-x-auto [scrollbar-width:none] *:snap-center">
       {ids.flatMap((id, i) => [
         interactive ? slot(i) : null,
         <Card key={id} id={id} size={cardSize} isNew={id === newId} />,

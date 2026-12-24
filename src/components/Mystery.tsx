@@ -6,6 +6,7 @@ import { songUrl } from '../lib/links';
 import { FX_LABEL } from '../lib/util';
 import { S } from '../store';
 import { Player } from './Audio';
+import { FitSquare } from './GameStage';
 import { btn, PlayIcon } from './ui';
 
 const appName = () => (S.src === 'youtube' ? 'YouTube' : 'Spotify');
@@ -48,7 +49,7 @@ const FxBadge = ({ class: cls }: { class: string }) =>
   ) : null;
 
 export const BIG_CARD =
-  'relative flex aspect-square w-[min(100%,340px)] flex-col items-center overflow-hidden rounded-[26px] p-[22px] text-center text-dark shadow-[0_10px_0_rgba(0,0,0,.2)]';
+  'relative flex size-full flex-col items-center overflow-hidden rounded-[26px] p-[6%] text-center text-dark shadow-[inset_0_-10px_0_rgba(0,0,0,.12)]';
 
 /** Draw mode: the big face-down card with the host figure. */
 export function Front() {
@@ -56,10 +57,10 @@ export function Front() {
   if (sourceOf(s))
     return (
       <>
-        <div class={`${BIG_CARD} justify-center gap-2.5 bg-white`}>
+        <FitSquare><div class={`${BIG_CARD} justify-center gap-[2%] bg-white`}>
           {s.f && <FxBadge class="top-3 left-3" />}
-          <div class="aspect-[200/220] w-[86%]"><Figure id="host" mode="dance" /></div>
-        </div>
+          <div class="aspect-[200/220] h-[96%]"><Figure id="host" mode="dance" /></div>
+        </div></FitSquare>
         <Player />
       </>
     );
@@ -67,68 +68,56 @@ export function Front() {
   if (S.play !== 'pc')
     return (
       <>
-        <div class={`${BIG_CARD} justify-center gap-2.5 bg-white`}>
+        <FitSquare><div class={`${BIG_CARD} justify-center gap-[2%] bg-white`}>
           <Qr url={url} class="w-[78%]" />
-          <div class="text-sm font-semibold opacity-70">Mit der Handy-Kamera scannen</div>
-        </div>
+          <div class="text-[clamp(8px,4.5cqmin,16px)] font-semibold opacity-70">Mit der Handy-Kamera scannen</div>
+        </div></FitSquare>
         <a href={url} target="_blank" rel="noopener" class="text-sm">Oder hier am PC abspielen</a>
       </>
     );
   return (
     <>
-      <div class={`${BIG_CARD} justify-center gap-2.5 bg-white`}>
-        <div class="aspect-square w-[min(70vw,230px)]"><Vinyl /></div>
-      </div>
+      <FitSquare><div class={`${BIG_CARD} justify-center gap-[2%] bg-white`}>
+        <div class="aspect-square w-[74%]"><Vinyl /></div>
+      </div></FitSquare>
       <a class={btn()} href={url} target="_blank" rel="noopener"><PlayIcon />Auf {appName()} abspielen</a>
     </>
   );
 }
 
-/** Timeline mode: the small face-down card next to the dancer. */
-export function MiniCard() {
-  const s = S.pool[S.mystery!];
-  if (!sourceOf(s) && S.play !== 'pc')
-    return (
-      <div class="grid w-[min(100%,210px)] justify-items-center gap-1 rounded-[18px] bg-white p-2.5 text-[13px] font-semibold text-dark">
-        <Qr url={songUrl(s, S.src)} class="w-full" />
-        Mit der Handy-Kamera scannen
-      </div>
-    );
-  return (
-    <div class="relative mb-2.5 grid aspect-[3/4] w-[92px] flex-none rotate-6 place-items-center rounded-[14px] bg-lime text-dark shadow-[0_8px_0_rgba(0,0,0,.25)] max-[600px]:absolute max-[600px]:right-[2%] max-[600px]:bottom-[4%] max-[600px]:m-0 max-[600px]:w-[72px]">
-      {s.f && <FxBadge class="-top-3.5 left-1/2 -translate-x-1/2 -rotate-6" />}
-      <span class="font-display text-[46px] leading-none max-[600px]:text-4xl">?</span>
-      <small class="absolute bottom-2 text-xs font-bold max-[600px]:text-[11px]">Noch {S.deck.length}</small>
+/** Timeline mode: the QR code in place of the turntable when the song plays on a phone. */
+export const QrCard = () => (
+  <FitSquare>
+    <div class="flex size-full flex-col items-center justify-center rounded-[18px] bg-white p-[3%] text-[clamp(8px,5.4cqmin,15px)] leading-tight whitespace-nowrap font-semibold text-dark">
+      <Qr url={songUrl(S.pool[S.mystery!], S.src)} class="w-[86%]" />
+      Mit der Handy-Kamera scannen
     </div>
-  );
-}
+  </FitSquare>
+);
 
 /** How the current song is played in timeline mode. */
 export function SongControls() {
   const s = S.pool[S.mystery!];
   const player = S.players[S.cur];
   const dj = S.players[(S.cur + 1) % S.players.length];
-  const hint = 'relative m-0 max-w-[38ch] text-sm opacity-85';
+  const hint = 'relative m-0 text-sm leading-snug opacity-85 not-wide:text-xs';
   if (sourceOf(s))
     return (
-      <>
-        <Player />
-        <p class={hint}>Der Song läuft hier, Titel und Interpret bleiben verdeckt.</p>
-      </>
+      <Player />
     );
   const url = songUrl(s, S.src);
   if (S.play !== 'pc')
     return (
       <>
         <a href={url} target="_blank" rel="noopener" class="relative text-sm">Oder hier am PC abspielen</a>
-        <p class={hint}>Scannen und das Handy sofort umgedreht hinlegen.</p>
+        <p class={`${hint} not-wide:hidden`}>Scannen und das Handy sofort umgedreht hinlegen.</p>
       </>
     );
   const step = S.src === 'youtube' ? 'auf YouTube das passende Video anklicken' : 'in Spotify Play drücken';
   return (
     <>
       <a class={`${btn()} relative`} href={url} target="_blank" rel="noopener"><PlayIcon />Auf {appName()} abspielen</a>
-      <p class={hint}>DJ ist {dj.name}: auf Abspielen klicken, {step}, dann dieses Fenster wieder nach vorne holen. {player.name} schaut weg.</p>
+      <p class={hint}>DJ ist {dj.name}: <span class="not-wide:hidden">auf Abspielen klicken, </span>{step}, dann dieses Fenster wieder nach vorne holen. {player.name} schaut weg.</p>
     </>
   );
 }

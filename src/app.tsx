@@ -1,5 +1,5 @@
-import { Button } from './components/ui';
-import { play, toSetup, update } from './game/actions';
+import { GameStage } from './components/GameStage';
+import { play, update } from './game/actions';
 import { browse, placeStep } from './input/commands';
 import { run } from './input/controller';
 import { Draw } from './screens/Draw';
@@ -33,14 +33,12 @@ document.addEventListener('keydown', (e) => {
 export function App() {
   useStore();
   const Screen = SCREENS[S.phase];
+  if (S.phase !== 'setup') return <GameStage key="game"><Screen /></GameStage>;
   return (
     <div class="mx-auto max-w-[1180px] px-[max(4vw,16px)] pt-[18px] pb-10">
-      <div class="mb-[18px] flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 font-display text-[22px] tracking-[-.02em]">
-          <i class="inline-block size-7 rounded-full bg-[radial-gradient(circle,var(--color-lime)_0_22%,var(--color-dark)_23%_100%)] shadow-[inset_0_0_0_4px_#262a3a]" />
-          Hitster
-        </div>
-        {S.phase !== 'setup' && <Button variant="ghost" size="sm" onClick={toSetup}>Zum Setup</Button>}
+      <div class="mb-[18px] flex items-center gap-2.5 font-display text-[22px] tracking-[-.02em]">
+        <i class="inline-block size-7 rounded-full bg-[radial-gradient(circle,var(--color-lime)_0_22%,var(--color-dark)_23%_100%)] shadow-[inset_0_0_0_4px_#262a3a]" />
+        Hitster
       </div>
       <main><Screen /></main>
     </div>

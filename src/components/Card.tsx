@@ -23,7 +23,7 @@ export const TransitionName = () =>
 const SIZES = {
   timeline: { box: 'w-[118px]', year: 'text-[34px]', title: 'text-[13px] line-clamp-3', artist: 'text-[13px]' },
   verdict: { box: 'w-[clamp(150px,30vw,200px)]', year: 'text-[clamp(44px,7vw,60px)]', title: 'text-base line-clamp-4', artist: 'text-sm' },
-  rank: { box: 'w-[92px]', year: 'text-[26px]', title: 'text-[13px] line-clamp-3', artist: 'text-[13px]' },
+  rank: { box: 'w-[72px] p-2!', year: 'text-xl', title: 'text-[11px] line-clamp-2', artist: 'text-[11px]' },
 };
 
 export function Card({ id, size = 'timeline', isNew, reveal }: { id: number; size?: keyof typeof SIZES; isNew?: boolean; reveal?: boolean }) {
