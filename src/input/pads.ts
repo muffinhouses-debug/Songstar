@@ -1,5 +1,6 @@
 /* All connected controllers, whatever they are: presses, long presses, stick steps and seats. */
 import { createSignal } from '../store';
+import { PATTERNS, type Feel, type Pulse } from './haptics';
 import { claimSeat, resetSeats } from './seats';
 
 export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'sl' | 'sr' | 'shoulder' | 'left' | 'right' | 'up' | 'down';
@@ -22,7 +23,8 @@ export interface Driver {
   id: string;
   name: string;
   kind: PadKind;
-  buzz(times: number): void;
+  /** Vibrates once; a new pulse replaces one that is still running. */
+  pulse(p: Pulse): void;
   /** Shows the player number on the controller, if it has lights we can set. */
   light?(seat: number): void;
   /** Only for a single Joy-Con. */
@@ -43,6 +45,8 @@ export interface Pad {
   x: number;
   y: number;
   timers: Map<Button, ReturnType<typeof setTimeout>>;
+  /** Pulses of the running vibration pattern that are still to come. */
+  pulses: ReturnType<typeof setTimeout>[];
   stick: Button | null;
   repeat?: ReturnType<typeof setInterval>;
 }
@@ -63,7 +67,7 @@ const emitButton = (pad: Pad, button: Button, held: boolean) => listeners.forEac
 export function addPad(driver: Driver): Pad {
   let id = driver.id;
   while (pads.some((p) => p.id === id)) id += '+';
-  const pad: Pad = { driver, id, name: driver.name, seat: claimSeat(id), held: new Set(), x: 0, y: 0, timers: new Map(), stick: null };
+  const pad: Pad = { driver, id, name: driver.name, seat: claimSeat(id), held: new Set(), x: 0, y: 0, timers: new Map(), pulses: [], stick: null };
   pads.push(pad);
   pads.sort((a, b) => a.seat - b.seat);
   lights();
@@ -73,6 +77,7 @@ export function addPad(driver: Driver): Pad {
 
 export function removePad(pad: Pad) {
   release(pad);
+  pad.pulses.forEach(clearTimeout);
   const i = pads.indexOf(pad);
   if (i >= 0) pads.splice(i, 1);
   lights();
@@ -114,7 +119,22 @@ export function feed(pad: Pad, r: Report) {
   if (changed) padSignal.emit();
 }
 
-export const rumble = (seat: number, times = 1) => pads.find((p) => p.seat === seat)?.driver.buzz(times);
+/** Plays a vibration pattern; it replaces the one still running. */
+export function vibrate(pad: Pad, feel: Feel, pitch = 1) {
+  pad.pulses.forEach(clearTimeout);
+  let at = 0;
+  pad.pulses = (PATTERNS[feel] as Pulse[]).map((p) => {
+    const hz: Pulse['hz'] = typeof p.hz === 'number' ? p.hz * pitch : [p.hz[0] * pitch, p.hz[1] * pitch];
+    const t = setTimeout(() => pad.driver.pulse({ ...p, hz }), at);
+    at += p.ms + (p.pause ?? 0);
+    return t;
+  });
+}
+
+export function rumble(seat: number, feel: Feel, pitch = 1) {
+  const pad = pads.find((p) => p.seat === seat);
+  if (pad) vibrate(pad, feel, pitch);
+}
 
 /** Numbers the connected controllers anew, for when other people or controllers join. */
 export function renumber() {

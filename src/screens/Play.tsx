@@ -1,5 +1,6 @@
 /* Song is playing: turntable, the player's timeline as record crates, chips and the HITSTER! corner. */
 import { sourceOf } from '../audio/player';
+import { CallTimer } from '../components/CallTimer';
 import { ChipBox, HitsterZone } from '../components/Chips';
 import { Crates } from '../components/Crates';
 import { QrCard, SongControls } from '../components/Mystery';
@@ -41,8 +42,14 @@ export function Play() {
             </div>
             <Crates player={p} />
             <div class="flex flex-none items-center gap-4">
-              <Button variant="white" class="tall:w-full not-wide:min-h-11 compact:w-full" disabled={S.slot === null || !!placer} onClick={() => play('lock')}>Einloggen &amp; aufdecken</Button>
-              <p class="m-0 flex-1 text-sm leading-snug opacity-85 not-wide:hidden">Gleiches Jahr wie die Nachbarkiste zählt als richtig. Controller: Stick wählen, unten bestätigen; Tastatur: Pfeile und Enter.</p>
+              {S.locked ? (
+                <CallTimer />
+              ) : (
+                <>
+                  <Button variant="white" class="tall:w-full not-wide:min-h-11 compact:w-full" disabled={S.slot === null} onClick={() => play('lock')}>Einloggen</Button>
+                  <p class="m-0 flex-1 text-sm leading-snug opacity-85 not-wide:hidden">Gleiches Jahr wie die Nachbarkiste zählt als richtig. Controller: Stick wählen, rechts bestätigen; Tastatur: Pfeile und Enter.</p>
+                </>
+              )}
             </div>
           </div>
           {S.players.length > 1 && <HitsterZone />}

@@ -1,7 +1,7 @@
 /* Chips: the stack of the player on the move, and the HITSTER! corner with the hand that slams chips. */
 import { Avatar } from '../characters/Figure';
 import { play } from '../game/actions';
-import { freeSlots } from '../game/rules';
+import { canCall } from '../game/rules';
 import { chipTxt, PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
 import { Button } from './ui';
@@ -40,8 +40,8 @@ export function ChipBox() {
         </div>
       </div>
       <div class="grid flex-1 gap-2 not-wide:grid-cols-2">
-        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < S.cost || S.chal.length > 0} onClick={() => play('buy')}>Karte holen <small>{chipTxt(S.cost)}</small></Button>
-        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < 1 || !S.deck.length || S.chal.length > 0} onClick={() => play('skip')}>Überspringen <small>1 Chip</small></Button>
+        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < S.cost || S.locked} onClick={() => play('buy')}>Karte holen <small>{chipTxt(S.cost)}</small></Button>
+        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < 1 || !S.deck.length || S.locked} onClick={() => play('skip')}>Überspringen <small>1 Chip</small></Button>
       </div>
     </div>
   );
@@ -67,7 +67,6 @@ function Slam({ color }: { color: string }) {
 
 export function HitsterZone() {
   const p = S.players[S.cur];
-  const placing = S.placing !== null;
   const fresh = S.hsAt && Date.now() - S.hsAt < 2300;
   return (
     <div class="hzone relative flex flex-none flex-col gap-3 overflow-hidden rounded-[22px] p-4 not-wide:rounded-2xl not-wide:p-1.5 tall:order-4">
@@ -79,7 +78,7 @@ export function HitsterZone() {
           </div>
         )) : (
           <p class="m-0 max-w-[46ch] self-center text-center text-[15px] opacity-85">
-            {S.slot === null ? `Hitster! geht, sobald ${p.name} eine Lücke gewählt hat.` : `Liegt ${p.name} falsch? Ruft Hitster! für 1 Chip und legt die Karte woanders hin.`}
+            {!S.locked ? `Hitster! geht, sobald ${p.name} eingeloggt hat.` : `Liegt ${p.name} falsch? Ruft Hitster! für 1 Chip und legt die Karte woanders hin.`}
           </p>
         )}
       </div>
@@ -87,7 +86,7 @@ export function HitsterZone() {
         {S.players.map((o, i) => {
           if (i === S.cur) return null;
           const c = S.chal.find((x) => x.pi === i);
-          const disabled = S.slot === null || placing || !!c || o.chips < 1 || freeSlots(S) < 1;
+          const disabled = !canCall(S, i);
           const status = c ? (c.slot === null ? 'wählt eine Lücke …' : 'ist dabei') : o.chips < 1 ? 'keine Chips' : 'Hitster!';
           return (
             <button key={i} class="group flex min-h-[52px] max-w-[220px] flex-1 items-center gap-2 overflow-hidden rounded-full not-wide:min-h-11 not-wide:justify-center not-wide:rounded-xl not-wide:px-1.5 border-0 bg-(--pc) py-1 pr-4 pl-1 text-left text-dark disabled:cursor-not-allowed disabled:bg-white/14 disabled:text-white" style={{ '--pc': PLAYER_COLORS[i] }} disabled={disabled} onClick={() => play('hitster', i)}>

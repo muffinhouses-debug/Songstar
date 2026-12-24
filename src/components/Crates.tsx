@@ -71,7 +71,7 @@ function where(p: Player) {
 
 export function Crates({ player }: { player: Player }) {
   const ids = player.cards;
-  const canPlace = S.placing !== null || !S.chal.length;
+  const canPlace = S.placing !== null || !S.locked;
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => centerIn(strip.current, strip.current?.querySelector('#sel')));
   return (

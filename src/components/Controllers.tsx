@@ -8,7 +8,7 @@ import { Button } from './ui';
 export const LEGEND: [string, string][] = [
   ['Controller 1', 'startet das Spiel und die nächste Runde, steuert die Musik'],
   ['Stick oder Steuerkreuz', 'Lücke oder Charakter wählen'],
-  ['Rechte Taste', 'bestätigen, aufdecken, weiter'],
+  ['Rechte Taste', 'bestätigen, einloggen, weiter'],
   ['Schultertasten oder obere Taste', 'Hitster! rufen'],
   ['Schultertasten', 'bei der Charakterwahl: zeigen, wer du bist'],
   ['Linke Taste', 'Titel gewusst (+1 Chip), gehalten: Karte holen'],

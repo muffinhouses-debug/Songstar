@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PoolSong, State } from '../types';
-import { buildPool, GAME, ranking, start } from './rules';
+import { buildPool, CALL_MS, GAME, ranking, start } from './rules';
 
 const song = (y: number): PoolSong => ({ t: 'T' + y, a: 'A', y, u: null, w: [], pl: 'P' });
 
@@ -14,17 +14,87 @@ function game(over: Partial<State> = {}): State {
       { name: 'A', char: 'disco', cards: [1], chips: 2 },
       { name: 'B', char: 'dj', cards: [2], chips: 2 },
     ],
-    deck: [4], cur: 0, mystery: 0, slot: null, chal: [], placing: null, target: 7, cost: 1,
+    deck: [4], cur: 0, mystery: 0, slot: null, locked: false, callUntil: 0, chal: [], placing: null, target: 7, cost: 1,
     phase: 'play', earned: false, last: null,
     ...over,
   } as State;
 }
 
+/** Logs in the gap, if that has not happened yet, and lets the timer run out. */
+function reveal(S: State) {
+  GAME.lock(S);
+  return GAME.reveal(S);
+}
+
+describe('time to call HITSTER!', () => {
+  it('starts with the login, not before', () => {
+    const S = game();
+    GAME.slot(S, 1);
+    expect(GAME.hitster(S, 1)).toBeNull();
+    expect(GAME.reveal(S)).toBeNull();
+    expect(GAME.lock(S)).toEqual({});
+    expect(S.phase).toBe('play');
+    expect(S.callUntil).toBeGreaterThan(Date.now() + CALL_MS - 1000);
+    /* the login is final */
+    for (const r of [GAME.slot(S, 0), GAME.peek(S, 0), GAME.buy(S), GAME.skip(S), GAME.lock(S)]) expect(r).toBeNull();
+  });
+
+  it('stops for a call and starts again once the gap is picked', () => {
+    const S = game();
+    /* three gaps and a third player, so somebody can still call */
+    S.players[0].cards = [1, 2];
+    S.players.push({ name: 'C', char: 'queen', cards: [4], chips: 1 });
+    GAME.slot(S, 1);
+    GAME.lock(S);
+    expect(GAME.hitster(S, 1)).toEqual({ hs: true });
+    expect(S.callUntil).toBe(0);
+    GAME.slot(S, 0);
+    expect(S.phase).toBe('play');
+    expect(S.callUntil).toBeGreaterThan(Date.now() + CALL_MS - 1000);
+  });
+
+  it('gives the chip back when the song turns out to be unplayable', () => {
+    const S = game();
+    GAME.slot(S, 1);
+    GAME.lock(S);
+    GAME.hitster(S, 1);
+    GAME.skipfree(S);
+    expect(S).toMatchObject({ locked: false, callUntil: 0, chal: [], placing: null, slot: null });
+    expect(S.players[1].chips).toBe(2);
+  });
+
+  it('is left out when nobody could call', () => {
+    const [alone, broke] = [game(), game()];
+    alone.players.pop();
+    broke.players[1].chips = 0;
+    for (const S of [alone, broke]) {
+      GAME.slot(S, 0);
+      expect(GAME.lock(S)).toMatchObject({ reveal: true });
+      expect(S).toMatchObject({ phase: 'reveal', callUntil: 0 });
+    }
+  });
+
+  it('ends with the last player who could call', () => {
+    const S = game();
+    S.players[0].cards = [1, 3, 2, 4];
+    for (const name of ['C', 'D']) S.players.push({ name, char: 'queen', cards: [4], chips: 1 });
+    GAME.slot(S, 4);
+    GAME.lock(S);
+    for (const [caller, gap] of [[1, 1], [2, 2]]) {
+      GAME.hitster(S, caller);
+      expect(GAME.slot(S, gap)).toEqual({});
+    }
+    GAME.hitster(S, 3);
+    expect(GAME.slot(S, 0)).toMatchObject({ reveal: true, thief: true });
+    expect(S.last!.thief).toBe(3);
+  });
+});
+
 describe('lock', () => {
   it('keeps a correctly placed card', () => {
     const S = game();
     GAME.slot(S, 0);
-    expect(GAME.lock(S)).toMatchObject({ ok: true });
+    expect(reveal(S)).toMatchObject({ ok: true });
     expect(S.players[0].cards).toEqual([0, 1]);
   });
 
@@ -32,16 +102,16 @@ describe('lock', () => {
     for (const slot of [0, 1]) {
       const S = game({ mystery: 3 });
       GAME.slot(S, slot);
-      expect(GAME.lock(S)).toMatchObject({ ok: true });
+      expect(reveal(S)).toMatchObject({ ok: true });
     }
   });
 
   it('gives a wrongly placed card to a correct HITSTER! call', () => {
     const S = game();
     GAME.slot(S, 1);
+    GAME.lock(S);
     GAME.hitster(S, 1);
-    GAME.slot(S, 0);
-    expect(GAME.lock(S)).toMatchObject({ ok: false, thief: true });
+    expect(GAME.slot(S, 0)).toMatchObject({ ok: false, thief: true });
     expect(S.players[0].cards).toEqual([1]);
     expect(S.players[1].cards).toEqual([0, 2]);
     expect(S.players[1].chips).toBe(1);
@@ -50,8 +120,9 @@ describe('lock', () => {
   it('waits until the caller has picked a gap', () => {
     const S = game();
     GAME.slot(S, 0);
+    GAME.lock(S);
     GAME.hitster(S, 1);
-    expect(GAME.lock(S)).toBeNull();
+    expect(reveal(S)).toBeNull();
     expect(GAME.slot(S, 0)).toBeNull();
   });
 });
@@ -66,6 +137,7 @@ describe('chips', () => {
   it('does not allow HITSTER! without a chip or for the active player', () => {
     const S = game();
     GAME.slot(S, 0);
+    GAME.lock(S);
     expect(GAME.hitster(S, 0)).toBeNull();
     S.players[1].chips = 0;
     expect(GAME.hitster(S, 1)).toBeNull();
@@ -75,7 +147,7 @@ describe('chips', () => {
 it('ends the game when a player reaches the target', () => {
   const S = game({ target: 2 });
   GAME.slot(S, 0);
-  GAME.lock(S);
+  reveal(S);
   expect(GAME.next(S)).toEqual({ end: true });
   expect(ranking(S).map((p) => [p.name, p.rank])).toEqual([['A', 1], ['B', 2]]);
 });
@@ -112,9 +184,9 @@ describe('browsing and the game log', () => {
   it('logs guesses, HITSTER! calls, bought and skipped cards and named titles', () => {
     const S = game({ mystery: 4, log: [] });
     GAME.slot(S, 0);
+    GAME.lock(S);
     GAME.hitster(S, 1);
     GAME.slot(S, 1);
-    GAME.lock(S);
     GAME.earn(S);
     expect(S.log).toEqual([{ p: 0, song: 4, how: 'guess', ok: false, chal: [{ pi: 1, ok: true }], thief: 1, earned: true }]);
     const T = game({ log: [] });

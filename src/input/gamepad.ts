@@ -1,5 +1,6 @@
 /* Xbox, PlayStation, Switch Pro and other controllers over the Gamepad API. */
-import { addPad, feed, padSignal, release, removePad, type Button, type Pad, type PadKind, type Report } from './pads';
+import type { Pulse } from './haptics';
+import { addPad, feed, padSignal, release, removePad, vibrate, type Button, type Pad, type PadKind, type Report } from './pads';
 
 type GamepadState = Pick<Gamepad, 'buttons' | 'axes'>;
 
@@ -42,21 +43,25 @@ const connected = () => [...navigator.getGamepads()].filter((g): g is Gamepad =>
 /** Controllers whose buttons the browser cannot tell apart. */
 export const unknownPads = () => ('getGamepads' in navigator ? connected().filter((g) => g.mapping !== 'standard').map((g) => padName(g.id)) : []);
 
-function buzz(index: number, times: number) {
-  for (let i = 0; i < times; i++)
-    setTimeout(() => {
-      const motor = navigator.getGamepads()[index]?.vibrationActuator;
-      motor?.playEffect('dual-rumble', { duration: 120, strongMagnitude: 0.7, weakMagnitude: 0.7 }).catch(() => {});
-    }, i * 220);
+/** There is one heavy, slow motor and one light, fast one: high notes lean on the light one, low and hard ones use both. */
+export function motors({ strength, hz }: Pulse) {
+  const from = typeof hz === 'number' ? hz : hz[0];
+  return { weakMagnitude: strength, strongMagnitude: from < 200 || strength > 0.9 ? strength : strength > 0.5 ? strength / 2 : 0 };
+}
+
+function pulse(index: number, p: Pulse) {
+  const motor = navigator.getGamepads()[index]?.vibrationActuator;
+  motor?.playEffect?.('dual-rumble', { duration: p.ms, ...motors(p) }).catch(() => {});
 }
 
 function join(g: Gamepad, all: Gamepad[]) {
   /* there is no serial number, so identical controllers are told apart by their order */
   const twin = all.filter((o) => o.id === g.id && o.index < g.index).length;
-  const pad = addPad({ id: `${g.id}#${twin}`, name: padName(g.id), kind: padKind(g.id), buzz: (times) => buzz(g.index, times) });
+  const pad = addPad({ id: `${g.id}#${twin}`, name: padName(g.id), kind: padKind(g.id), pulse: (p) => pulse(g.index, p) });
   /* the press that joins must not also do something in the game */
   pad.held = readGamepad(g).buttons;
   joined.set(g.index, pad);
+  vibrate(pad, 'here');
 }
 
 let polling = false;

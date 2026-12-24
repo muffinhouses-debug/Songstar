@@ -1,6 +1,7 @@
 /* Joy-Con (Switch 1) over WebHID, so left and right stay two separate controllers.
    Protocol: https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering */
-import { addPad, feed, removePad, padSignal, release, type Button, type Pad, type Report, type Side } from './pads';
+import type { Pulse } from './haptics';
+import { addPad, feed, removePad, padSignal, release, vibrate, type Button, type Pad, type Report, type Side } from './pads';
 
 type Bits = { byte: number; map: [number, Button][] }[];
 
@@ -79,17 +80,49 @@ const SIDES: Record<number, Side> = { 0x2006: 'left', 0x2007: 'right' };
 
 let counter = 0;
 const NEUTRAL = [0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40];
-const BUZZ = [0x28, 0x88, 0x60, 0x61, 0x28, 0x88, 0x60, 0x61];
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+/** Strength 0 … 1 on the logarithmic scale of the Joy-Con; 100 is the most that is safe for the motor. */
+function amplitude(v: number) {
+  if (v < 0.12) return 0;
+  return Math.round(v > 0.23 ? Math.log2(v * 8.7) * 32 : Math.log2(v * 17) * 16);
+}
+
+/** Vibration data for one pitch. The motor plays two notes at once: the pitch itself in the low band (41 to 626 Hz)
+    and, more softly, the octave above it in the high band (82 to 1253 Hz).
+    https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/blob/master/rumble_data_table.md */
+export function rumbleData(hz: number, strength: number) {
+  const note = clamp(Math.round(Math.log2(hz / 10) * 32), 0x41, 0xbf);
+  const low = note - 0x40;
+  const high = (note + 32 - 0x60) * 4;
+  const loud = clamp(strength, 0, 1);
+  const [a, b] = [amplitude(loud), amplitude(loud / 2)];
+  const one = [high & 0xff, b * 2 + (high >> 8), low | (a % 2 ? 0x80 : 0), 0x40 + (a >> 1)];
+  return [...one, ...one];
+}
 
 const send = (device: any, subcommand: number, args: number[]) =>
   device.sendReport(0x01, new Uint8Array([counter++ & 0x0f, ...NEUTRAL, subcommand, ...args])).catch(() => {});
 
-function buzz(device: any, times: number) {
-  const motor = (data: number[]) => device.sendReport(0x10, new Uint8Array([counter++ & 0x0f, ...data])).catch(() => {});
-  for (let i = 0; i < times; i++) {
-    setTimeout(() => motor(BUZZ), i * 220);
-    setTimeout(() => motor(NEUTRAL), i * 220 + 120);
-  }
+/** One pulse at a time. A Joy-Con fades out by itself, so the data is sent again and again, which also makes glides. */
+function motor(device: any) {
+  const set = (data: number[]) => device.sendReport(0x10, new Uint8Array([counter++ & 0x0f, ...data])).catch(() => {});
+  let again: ReturnType<typeof setInterval> | undefined;
+  let stop: ReturnType<typeof setTimeout> | undefined;
+  return ({ ms, strength, hz }: Pulse) => {
+    clearInterval(again);
+    clearTimeout(stop);
+    const [from, to] = typeof hz === 'number' ? [hz, hz] : hz;
+    const start = Date.now();
+    const update = () => void set(rumbleData(from * (to / from) ** Math.min(1, (Date.now() - start) / ms), strength));
+    update();
+    again = setInterval(update, from === to ? 60 : 30);
+    stop = setTimeout(() => {
+      clearInterval(again);
+      void set(NEUTRAL);
+    }, ms);
+  };
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -133,6 +166,7 @@ async function wake(device: any, pad: Pad) {
   if (!full.has(device) || !joined.has(device)) return;
   await send(device, 0x48, [0x01]); /* vibration on */
   pad.driver.light?.(pad.seat);
+  vibrate(pad, 'here');
   await readColor(device, pad);
 }
 
@@ -155,7 +189,7 @@ async function add(device: any) {
       name: side === 'left' ? 'Joy-Con links' : 'Joy-Con rechts',
       kind: 'joycon',
       side,
-      buzz: (times) => buzz(device, times),
+      pulse: motor(device),
       light: (seat) => void send(device, 0x30, [1 << (seat % 4)]),
     });
     pad.upright = grips()[pad.id] ?? true;

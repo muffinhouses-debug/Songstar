@@ -17,19 +17,31 @@ export function buildPool(decks: Deck[]): PoolSong[] {
   return pool;
 }
 
+/** How long the others can call HITSTER! after somebody logged in a gap. */
+export const CALL_MS = 10_000;
+
+function clearTurn(S: State) {
+  S.slot = null;
+  S.locked = false;
+  S.callUntil = 0;
+  S.chal = [];
+  S.placing = null;
+  S.hsAt = 0;
+  S.cursor = null;
+  S.peek = null;
+}
+
 export function start(S: State, keepPlayers: boolean) {
   S.prep = false;
   S.cardFxFor = null;
   S.pool = buildPool(S.decks);
   S.deck = shuffle(S.pool.map((_, i) => i));
-  S.slot = null;
+  clearTurn(S);
   S.last = null;
   S.earned = false;
   S.flipped = false;
   S.msg = '';
   S.sel = null;
-  S.cursor = null;
-  S.peek = null;
   S.log = [];
   S.endTab = 'podium';
   S.statFor = null;
@@ -47,15 +59,23 @@ export function start(S: State, keepPlayers: boolean) {
   S.cur = 0;
   S.mystery = S.deck.pop()!;
   S.phase = 'play';
-  S.chal = [];
-  S.placing = null;
-  S.hsAt = 0;
   S.hsNew = null;
 }
 
 /** Free gaps left on the current player's timeline for another HITSTER! call. */
 export const freeSlots = (S: State) =>
   S.players[S.cur].cards.length + 1 - (S.slot !== null ? 1 : 0) - S.chal.filter((c) => c.slot !== null).length;
+
+/** Whether this player may call HITSTER! right now. */
+export const canCall = (S: State, i: number) =>
+  S.locked && S.placing === null && i !== S.cur && S.players[i]?.chips > 0 && !S.chal.some((c) => c.pi === i) && freeSlots(S) > 0;
+
+/** Gives the others time to call HITSTER!, or reveals at once if nobody is left who could. */
+function waitForCalls(S: State): Result | null {
+  if (!S.players.some((_, i) => canCall(S, i))) return GAME.reveal(S);
+  S.callUntil = Date.now() + CALL_MS;
+  return {};
+}
 
 export const isOver = (S: State) => S.players.some((x) => x.cards.length >= S.target) || !S.deck.length;
 
@@ -83,9 +103,9 @@ export const GAME = {
       c.slot = i;
       S.placing = null;
       S.cursor = null;
-      return {};
+      return waitForCalls(S);
     }
-    if (S.chal.length) return null;
+    if (S.locked) return null;
     S.slot = i;
     S.peek = null;
     return {};
@@ -93,18 +113,17 @@ export const GAME = {
 
   /* look at a card of the timeline while browsing; no gap is chosen then */
   peek(S: State, i: number): Result | null {
-    if (S.chal.length || i < 0 || i >= S.players[S.cur].cards.length) return null;
+    if (S.locked || i < 0 || i >= S.players[S.cur].cards.length) return null;
     S.peek = i;
     S.slot = null;
     return {};
   },
 
-  /* another player calls HITSTER! */
+  /* another player calls HITSTER!, which stops the timer until they have picked a gap */
   hitster(S: State, i: number): Result | null {
-    const o = S.players[i];
-    if (!o || i === S.cur || S.slot === null || S.placing !== null || o.chips < 1) return null;
-    if (S.chal.some((c) => c.pi === i) || freeSlots(S) < 1) return null;
-    o.chips--;
+    if (!canCall(S, i)) return null;
+    S.players[i].chips--;
+    S.callUntil = 0;
     S.chal.push({ pi: i, slot: null });
     S.placing = S.chal.length - 1;
     S.hsNew = i;
@@ -112,8 +131,17 @@ export const GAME = {
     return { hs: true };
   },
 
+  /* the active player logs in their gap; from here on the others can call HITSTER! */
   lock(S: State): Result | null {
-    if (S.slot === null || S.placing !== null) return null;
+    if (S.slot === null || S.locked) return null;
+    S.locked = true;
+    return waitForCalls(S);
+  },
+
+  /* the timer ran out, or nobody is left who could call HITSTER! */
+  reveal(S: State): Result | null {
+    if (S.phase !== 'play' || S.slot === null || !S.locked || S.placing !== null) return null;
+    S.callUntil = 0;
     const song = S.mystery!;
     const y = S.pool[song].y;
     const c = S.players[S.cur].cards;
@@ -135,7 +163,7 @@ export const GAME = {
 
   buy(S: State): Result | null {
     const p = S.players[S.cur];
-    if (p.chips < S.cost || S.chal.length) return null;
+    if (p.chips < S.cost || S.locked) return null;
     p.chips -= S.cost;
     const song = S.mystery!;
     p.cards.splice(insertAt(S, p.cards, S.pool[song].y), 0, song);
@@ -148,20 +176,21 @@ export const GAME = {
 
   skip(S: State): Result | null {
     const p = S.players[S.cur];
-    if (p.chips < 1 || !S.deck.length || S.chal.length) return null;
+    if (p.chips < 1 || !S.deck.length || S.locked) return null;
     p.chips--;
     S.log?.push({ p: S.cur, song: S.mystery!, how: 'skip', ok: false });
     S.deck.unshift(S.mystery!);
     S.mystery = S.deck.pop()!;
-    S.slot = null;
+    clearTurn(S);
     return { card: true };
   },
 
-  /* skip an unplayable file without paying */
+  /* skip an unplayable file without paying; HITSTER! calls on it get their chip back */
   skipfree(S: State): Result {
+    S.chal.forEach((c) => S.players[c.pi].chips++);
+    clearTurn(S);
     if (S.deck.length) {
       S.mystery = S.deck.pop()!;
-      S.slot = null;
       return { card: true };
     }
     S.phase = 'end';
@@ -178,18 +207,13 @@ export const GAME = {
   },
 
   next(S: State): Result {
-    S.cursor = null;
-    S.peek = null;
-    S.chal = [];
-    S.placing = null;
-    S.hsAt = 0;
+    clearTurn(S);
     if (isOver(S)) {
       S.phase = 'end';
       return { end: true };
     }
     S.cur = (S.cur + 1) % S.players.length;
     S.mystery = S.deck.pop()!;
-    S.slot = null;
     S.phase = 'play';
     return { card: true };
   },

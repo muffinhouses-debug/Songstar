@@ -13,7 +13,7 @@ export function Timeline({ player, interactive, newId, cardSize }: {
   cardSize?: 'timeline' | 'rank';
 }) {
   const ids = player.cards;
-  const canPlace = S.placing !== null || !S.chal.length;
+  const canPlace = S.placing !== null || !S.locked;
 
   /* a gap between two cards: the chosen one, one taken by HITSTER!, or a button */
   const slot = (i: number) => {

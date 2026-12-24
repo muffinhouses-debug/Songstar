@@ -71,7 +71,7 @@ describe('commands', () => {
   const song = (y: number) => ({ t: '', a: '', y, u: null, w: [], pl: '' });
   const game = (over: Partial<State> = {}) =>
     ({
-      phase: 'play', cur: 0, slot: null, chal: [], placing: null, cursor: null, pool: [song(1990), song(2000)],
+      phase: 'play', cur: 0, slot: null, locked: false, chal: [], placing: null, cursor: null, pool: [song(1990), song(2000)],
       players: [{ cards: [0], chips: 1 }, { cards: [1], chips: 1 }, { cards: [1], chips: 0 }],
       ...over,
     }) as unknown as State;
@@ -132,9 +132,14 @@ describe('commands', () => {
     expect(command(game({ slot: 0 }), 1, 'east', false)).toBeNull();
   });
 
+  it('leaves the active player nothing to do after the login', () => {
+    const locked = game({ slot: 0, locked: true });
+    for (const button of ['east', 'right'] as const) expect(command(locked, 0, button, false)).toBeNull();
+  });
+
   it('lets others call HITSTER! and place their card', () => {
-    expect(command(game({ slot: 0 }), 1, 'north', false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
-    const placing = game({ slot: 0, placing: 0, chal: [{ pi: 1, slot: null }] });
+    expect(command(game({ slot: 0, locked: true }), 1, 'north', false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
+    const placing = game({ slot: 0, locked: true, placing: 0, chal: [{ pi: 1, slot: null }] });
     expect(command(placing, 1, 'right', false)).toEqual({ kind: 'cursor', i: 1 });
     expect(command(placing, 0, 'east', false)).toBeNull();
     expect(command({ ...placing, cursor: 1 }, 1, 'east', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
@@ -142,9 +147,9 @@ describe('commands', () => {
 
   it('calls HITSTER! with every shoulder button, and nothing else', () => {
     for (const button of ['sl', 'sr', 'shoulder'] as const) {
-      expect(command(game({ slot: 0 }), 1, button, false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
-      expect(command(game({ slot: 0 }), 1, button, true)).toBeNull();
-      expect(command(game(), 1, button, false)).toBeNull();
+      expect(command(game({ slot: 0, locked: true }), 1, button, false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
+      expect(command(game({ slot: 0, locked: true }), 1, button, true)).toBeNull();
+      expect(command(game({ slot: 0 }), 1, button, false)).toBeNull();
       for (const phase of ['setup', 'draw', 'reveal', 'end'] as const) expect(command(game({ phase, slot: 0 }), 1, button, false)).toBeNull();
     }
   });

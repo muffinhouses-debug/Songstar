@@ -110,6 +110,10 @@ export interface State {
   cur: number;
   mystery: number | null;
   slot: number | null;
+  /** The active player has logged in their gap: the others may call HITSTER! now. */
+  locked: boolean;
+  /** When the time to call HITSTER! runs out, 0 while it is not running. */
+  callUntil: number;
   last: LastReveal | null;
   earned: boolean;
   flipped: boolean;

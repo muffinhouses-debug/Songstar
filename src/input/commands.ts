@@ -1,5 +1,5 @@
 /* What a controller button does, depending on the screen and whose controller it is. */
-import { freeSlots, type GameAction } from '../game/rules';
+import { canCall, type GameAction } from '../game/rules';
 import type { State } from '../types';
 import type { Button } from './pads';
 
@@ -24,7 +24,7 @@ function openGaps(S: State) {
 
 /** Moves along gap, card, gap, card … of the active timeline: on a gap that gap is chosen, on a card its song is shown. */
 export function browse(S: State, dir: 1 | -1): Command | null {
-  if (S.chal.length) return null;
+  if (S.locked) return null;
   const n = S.players[S.cur].cards.length;
   const at = S.slot != null ? 2 * S.slot : S.peek != null ? 2 * S.peek + 1 : null;
   const p = at === null ? (dir > 0 ? 0 : 2 * n) : Math.max(0, Math.min(2 * n, at + dir));
@@ -42,6 +42,8 @@ function step(gaps: number[], from: number | null, dir: 1 | -1) {
 /* as on Nintendo controllers: the right button accepts, the bottom one declines */
 const ACCEPT: Button = 'east';
 const DECLINE: Button = 'south';
+/** Buttons that call HITSTER! during play. */
+export const isCall = (b: Button) => b === 'north' || isShoulder(b);
 const isShoulder = (b: Button) => b === 'shoulder' || b === 'sl' || b === 'sr';
 
 /** `me` is the player the controller belongs to; with more controllers than players the last ones have nobody.
@@ -85,13 +87,12 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
     return button === ACCEPT && S.cursor !== null ? { kind: 'play', act: 'slot', i: S.cursor } : null;
   }
 
-  if ((button === 'north' || isShoulder(button)) && !held) {
-    const canCall = !active && S.players[me]?.chips > 0 && !S.chal.some((c) => c.pi === me);
-    return canCall && S.slot !== null && freeSlots(S) > 0 ? { kind: 'play', act: 'hitster', i: me } : null;
+  if (isCall(button) && !held) {
+    return canCall(S, me) ? { kind: 'play', act: 'hitster', i: me } : null;
   }
   if (!active) return null;
   /* spending chips needs a long press, so nobody does it by accident */
   if (held) return button === 'west' ? { kind: 'play', act: 'buy' } : button === DECLINE ? { kind: 'play', act: 'skip' } : null;
   if (dir) return browse(S, dir);
-  return button === ACCEPT && S.slot !== null ? { kind: 'play', act: 'lock' } : null;
+  return button === ACCEPT && S.slot !== null && !S.locked ? { kind: 'play', act: 'lock' } : null;
 }
