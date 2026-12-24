@@ -3,6 +3,7 @@ import type { Song } from '../types';
 
 const KEY = 'songstar-spotify-v1';
 const saved = new Map<string, string>();
+let opened: object = {};
 const stored = () => JSON.parse(saved.get(KEY) || 'null');
 const answer = (status: number, body: unknown) => vi.fn(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }));
 
@@ -14,7 +15,8 @@ async function open(fetch: unknown) {
   vi.stubGlobal('localStorage', storage);
   vi.stubGlobal('sessionStorage', storage);
   vi.stubGlobal('location', { pathname: '/', search: '', origin: 'https://x.test' });
-  vi.stubGlobal('window', {});
+  opened = {};
+  vi.stubGlobal('window', opened);
   vi.stubGlobal('document', { createElement: () => ({}), head: { append() {} } });
   vi.stubGlobal('navigator', { locks: { request: (_: string, work: () => unknown) => Promise.resolve().then(work) } });
   /* retries without the wait */
@@ -25,7 +27,12 @@ async function open(fetch: unknown) {
   return mod;
 }
 
-beforeEach(() => saved.clear());
+beforeEach(() => {
+  saved.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+});
 
 it('stays signed in when the refresh fails temporarily', async () => {
   const offline = vi.fn(async () => {
@@ -87,4 +94,111 @@ it('does not start a song late once the game has paused it', async () => {
   vi.stubGlobal('fetch', fetch);
   await expect(spotify.engine.play(song, 0)).rejects.toThrow('502');
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+/** A song started on a fake Spotify player, whose state the test controls. */
+async function playing() {
+  const { spotify } = await open(answer(200, fresh));
+  const { S } = await import('../store');
+  vi.unstubAllGlobals();
+  vi.useFakeTimers();
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  const now = { paused: false, loading: false, position: 0, duration: 200_000 };
+  const player = {
+    addListener() {},
+    connect() {},
+    activateElement() {},
+    pause: vi.fn(async () => {}),
+    resume: vi.fn(async () => {}),
+    getCurrentState: async () => ({ ...now }),
+  };
+  const w = opened as any;
+  w.Spotify = { Player: function () { return player; } };
+  vi.stubGlobal('window', w);
+  w.onSpotifyWebPlaybackSDKReady();
+  await spotify.engine.play(song, 0);
+  const run = async (seconds: number, moving: boolean) => {
+    for (let i = 0; i < seconds; i++) {
+      if (moving) now.position += 1000;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+  };
+  return { spotify, S, fetch, now, player, run };
+}
+
+it('leaves a song alone that plays', async () => {
+  const { fetch, player, run } = await playing();
+  await run(60, true);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(player.resume).not.toHaveBeenCalled();
+});
+
+it('resumes a song that pauses by itself right after the start', async () => {
+  const { now, player, run } = await playing();
+  await run(5, true);
+  now.paused = true;
+  await run(4, false);
+  expect(player.resume).toHaveBeenCalledTimes(1);
+});
+
+it('restarts a stuck song where it stopped, then reports it', async () => {
+  const { S, spotify, fetch, run } = await playing();
+  await run(5, true);
+  await run(4, false);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(fetch.mock.calls[1][1].body)).position_ms).toBe(5000);
+  /* the progress bar stands still too */
+  expect(spotify.engine.time()).toBeLessThan(6.1);
+  await run(12, false);
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(S.aerr).toBe(true);
+  expect(S.perr).toContain('nicht weiter');
+});
+
+it('respects a pause by the player, a late pause from outside and the end of the song', async () => {
+  const inGame = await playing();
+  await inGame.run(5, true);
+  await inGame.spotify.engine.pause();
+  inGame.now.paused = true;
+  await inGame.run(10, false);
+  expect(inGame.player.resume).not.toHaveBeenCalled();
+  vi.useRealTimers();
+
+  const outside = await playing();
+  await outside.run(30, true);
+  outside.now.paused = true;
+  await outside.run(10, false);
+  expect(outside.player.resume).not.toHaveBeenCalled();
+  vi.useRealTimers();
+
+  const end = await playing();
+  end.now.position = 190_000;
+  await end.run(8, true);
+  Object.assign(end.now, { paused: true, position: 0 });
+  await end.run(10, false);
+  expect(end.player.resume).not.toHaveBeenCalled();
+  expect(end.fetch).toHaveBeenCalledTimes(1);
+});
+
+it('waits for the old song to pause before it starts the next', async () => {
+  const { spotify, fetch, player } = await playing();
+  let paused = () => {};
+  player.pause.mockImplementation(() => new Promise<void>((done) => (paused = done)));
+  spotify.engine.pause();
+  const next = spotify.engine.play(song, 0);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  paused();
+  await next;
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('gives a song that is still loading more time', async () => {
+  const { fetch, now, run } = await playing();
+  now.loading = true;
+  await run(6, false);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await run(3, false);
+  expect(fetch).toHaveBeenCalledTimes(2);
 });
