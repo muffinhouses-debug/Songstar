@@ -46,7 +46,7 @@ export function HitsterOverlay() {
         const o = S.players[c.pi];
         return (
           <div key={c.pi} class="grid w-[min(40cqw,45cqh,250px)] justify-items-center" style={{ '--pc': PLAYER_COLORS[c.pi] }}>
-            <div class="hsfig relative aspect-[200/220] w-full"><Figure id={o.char} mode="pose" /></div>
+            <div class="hsfig relative aspect-[200/220] w-full"><Figure id={o.char} mode="pose" bg /></div>
             <div class="relative w-full -skew-x-8 rounded-t-[14px] bg-(--pc) px-2 pt-1.5 pb-2.5 text-center font-display text-[min(5.4cqw,6cqh,38px)] leading-none text-white [text-shadow:0_3px_0_rgba(0,0,0,.28)]">
               HITSTER!<small class="block truncate font-sans text-[15px] font-bold [text-shadow:none]">{o.name}</small>
             </div>

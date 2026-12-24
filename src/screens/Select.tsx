@@ -121,7 +121,7 @@ function PlayerColumn({ i }: { i: number }) {
       <Device i={i} />
       <button class="pfig relative grid min-h-0 w-full flex-1 [container-type:size] place-items-end justify-items-center overflow-hidden rounded-t-[18px] border-0 p-0" aria-label={`P${i + 1} ${playerName(i)}: ${charName(r.char)}${rdy ? ', bereit – antippen zum Ändern' : ', Charakter wählen'}`} onClick={() => editPlayer(i)}>
         <span class="absolute top-2 left-3 z-2 font-display text-xl not-wide:top-1 not-wide:left-1.5 not-wide:text-sm text-(--pc) [text-shadow:0_2px_0_rgba(0,0,0,.4)]">P{i + 1}</span>
-        <span data-twirl class={`relative h-[min(134cqw,104cqh)] w-[min(122cqw,95cqh)] max-w-none translate-y-[4%] ${shown !== r.char ? 'opacity-80' : ''}`}><Figure id={shown} mode={rdy ? 'cheer' : active ? 'dance' : 'idle'} solo={i} /></span>
+        <span data-twirl class={`relative h-[min(134cqw,104cqh)] w-[min(122cqw,95cqh)] max-w-none translate-y-[4%] ${shown !== r.char ? 'opacity-80' : ''}`}><Figure id={shown} mode={rdy ? 'cheer' : active ? 'dance' : 'idle'} solo={i} bg /></span>
         {rdy && <span class="ready-stamp">Bereit</span>}
       </button>
       <div class="banner relative z-2 -mt-3 flex-none -skew-x-8 truncate bg-(--pc) px-3 py-1.5 text-center font-display text-lg uppercase not-wide:px-1 not-wide:py-1 not-wide:text-[10px] leading-none text-dark">{charName(shown)}</div>
