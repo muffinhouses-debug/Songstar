@@ -2,9 +2,11 @@
 import { createSignal } from '../store';
 import { claimSeat, resetSeats } from './seats';
 
-export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'sl' | 'sr' | 'left' | 'right' | 'up' | 'down';
+export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'sl' | 'sr' | 'shoulder' | 'left' | 'right' | 'up' | 'down';
 
 export type Side = 'left' | 'right';
+
+export type PadKind = 'joycon' | 'xbox' | 'playstation' | 'switchpro' | 'other';
 
 export interface Report {
   /** Face buttons are named by where they are, not by their letter. */
@@ -19,6 +21,7 @@ export interface Driver {
   /** Identifies the controller across dropouts and reloads, as far as possible. */
   id: string;
   name: string;
+  kind: PadKind;
   buzz(times: number): void;
   /** Shows the player number on the controller, if it has lights we can set. */
   light?(seat: number): void;
@@ -34,6 +37,8 @@ export interface Pad {
   seat: number;
   /** Shell colour as #rrggbb, once a Joy-Con has told it. */
   color?: string;
+  /** Only for a single Joy-Con: held upright instead of sideways. */
+  upright?: boolean;
   held: Set<Button>;
   x: number;
   y: number;
@@ -43,6 +48,8 @@ export interface Pad {
 }
 
 export const pads: Pad[] = [];
+/** Controller 1 runs the shared actions; while it is not connected, the next one stands in. */
+export const masterSeat = () => Math.min(...pads.map((p) => p.seat));
 export const padSignal = createSignal();
 type Listener = (seat: number, button: Button, held: boolean) => void;
 export const listeners = new Set<Listener>();

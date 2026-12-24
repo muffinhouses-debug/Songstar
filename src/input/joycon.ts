@@ -1,10 +1,13 @@
 /* Joy-Con (Switch 1) over WebHID, so left and right stay two separate controllers.
    Protocol: https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering */
-import { addPad, feed, removePad, padSignal, type Button, type Pad, type Report, type Side } from './pads';
+import { addPad, feed, removePad, padSignal, release, type Button, type Pad, type Report, type Side } from './pads';
 
-/* Face buttons are named by where they are when held sideways. SL and SR on the rail are the
-   shoulder buttons then; L/ZL and R/ZR sit at the side and are deliberately ignored. */
-const BITS: Record<Side, { byte: number; map: [number, Button][] }[]> = {
+type Bits = { byte: number; map: [number, Button][] }[];
+
+/* Face buttons are named by where they are, which depends on the grip. SL and SR on the rail are the
+   shoulder buttons when held sideways; L/ZL and R/ZR sit at the side then and are deliberately ignored.
+   Upright those are at the top and act like the shoulder buttons of other controllers. */
+const SIDEWAYS: Record<Side, Bits> = {
   left: [
     { byte: 4, map: [[0x08, 'south'], [0x01, 'east'], [0x04, 'north'], [0x02, 'west'], [0x20, 'sl'], [0x10, 'sr']] },
     { byte: 3, map: [[0x01, 'start']] },
@@ -14,16 +17,27 @@ const BITS: Record<Side, { byte: number; map: [number, Button][] }[]> = {
     { byte: 3, map: [[0x02, 'start']] },
   ],
 };
+const UPRIGHT: Record<Side, Bits> = {
+  left: [
+    { byte: 4, map: [[0x01, 'south'], [0x04, 'east'], [0x02, 'north'], [0x08, 'west'], [0x20, 'sl'], [0x10, 'sr'], [0x40, 'shoulder'], [0x80, 'shoulder']] },
+    { byte: 3, map: [[0x01, 'start']] },
+  ],
+  right: [
+    { byte: 2, map: [[0x04, 'south'], [0x08, 'east'], [0x02, 'north'], [0x01, 'west'], [0x20, 'sl'], [0x10, 'sr'], [0x40, 'shoulder'], [0x80, 'shoulder']] },
+    { byte: 3, map: [[0x02, 'start']] },
+  ],
+};
 
-/** Input report 0x30, without the report id, turned to the Joy-Con held sideways, rail up. */
-export function parseReport(d: DataView, side: Side): Report {
+/** Input report 0x30, without the report id, turned to how the Joy-Con is held: sideways with the rail up, or upright. */
+export function parseReport(d: DataView, side: Side, upright: boolean): Report {
   const buttons = new Set<Button>();
-  for (const { byte, map } of BITS[side]) for (const [bit, name] of map) if (d.getUint8(byte) & bit) buttons.add(name);
+  for (const { byte, map } of (upright ? UPRIGHT : SIDEWAYS)[side]) for (const [bit, name] of map) if (d.getUint8(byte) & bit) buttons.add(name);
   const o = side === 'left' ? 5 : 8;
   const rawX = d.getUint8(o) | ((d.getUint8(o + 1) & 0x0f) << 8);
   const rawY = (d.getUint8(o + 1) >> 4) | (d.getUint8(o + 2) << 4);
   const axis = (v: number) => Math.max(-1, Math.min(1, (v - 2048) / 1300));
   const [x, y] = [axis(rawX), axis(rawY)];
+  if (upright) return { buttons, x, y };
   return side === 'left' ? { buttons, x: -y, y: x } : { buttons, x: y, y: -x };
 }
 
@@ -33,6 +47,30 @@ const COLOR_ADDRESS = 0x6050;
 export function parseColor(d: DataView): string | null {
   if (d.byteLength < 22 || d.getUint8(13) !== 0x10 || d.getUint32(14, true) !== COLOR_ADDRESS) return null;
   return '#' + [19, 20, 21].map((i) => d.getUint8(i).toString(16).padStart(2, '0')).join('');
+}
+
+/* how each Joy-Con is held, remembered across reloads */
+const GRIPS = 'songstar-joycon-grip';
+
+function grips(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(GRIPS) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+/** Switches a Joy-Con between sideways and upright; other controllers have only one way to hold them. */
+export function turnGrip(pad: Pad) {
+  if (!pad.driver.side) return;
+  release(pad); /* the same buttons and stick mean something else from now on */
+  pad.upright = !pad.upright;
+  try {
+    localStorage.setItem(GRIPS, JSON.stringify({ ...grips(), [pad.id]: pad.upright }));
+  } catch {
+    /* storage unavailable: lasts until reload */
+  }
+  padSignal.emit();
 }
 
 export const supported = () => 'hid' in navigator;
@@ -92,12 +130,14 @@ async function add(device: any) {
     const pad = addPad({
       id: (await readId(device)) ?? side,
       name: side === 'left' ? 'Joy-Con links' : 'Joy-Con rechts',
+      kind: 'joycon',
       side,
       buzz: (times) => buzz(device, times),
       light: (seat) => void send(device, 0x30, [1 << (seat % 4)]),
     });
+    pad.upright = grips()[pad.id] ?? true;
     const onReport = (e: any) => {
-      if (e.reportId === 0x30) return feed(pad, parseReport(e.data, side));
+      if (e.reportId === 0x30) return feed(pad, parseReport(e.data, side, !!pad.upright));
       const color = e.reportId === 0x21 && parseColor(e.data);
       if (!color || color === pad.color) return;
       pad.color = color;

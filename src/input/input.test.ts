@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { State } from '../types';
-import { command, playersOf } from './commands';
+import { choosers, command } from './commands';
 import { initGamepads, isJoycon, padName, readGamepad } from './gamepad';
 import { parseColor, parseReport } from './joycon';
 import { listeners, pads } from './pads';
@@ -14,24 +14,41 @@ function report({ right = 0, shared = 0, left = 0, x = 2048, y = 2048 }) {
 
 describe('Joy-Con report, held sideways', () => {
   it('names face buttons by position', () => {
-    expect([...parseReport(report({ right: 0x08 }), 'right').buttons]).toEqual(['south']);
-    expect([...parseReport(report({ right: 0x01 }), 'right').buttons]).toEqual(['north']);
-    expect([...parseReport(report({ left: 0x08 }), 'left').buttons]).toEqual(['south']);
-    expect([...parseReport(report({ left: 0x04 }), 'left').buttons]).toEqual(['north']);
+    expect([...parseReport(report({ right: 0x08 }), 'right', false).buttons]).toEqual(['south']);
+    expect([...parseReport(report({ right: 0x01 }), 'right', false).buttons]).toEqual(['north']);
+    expect([...parseReport(report({ left: 0x08 }), 'left', false).buttons]).toEqual(['south']);
+    expect([...parseReport(report({ left: 0x04 }), 'left', false).buttons]).toEqual(['north']);
   });
 
   it('reads only SL and SR as shoulder buttons', () => {
-    expect([...parseReport(report({ right: 0xf0 }), 'right').buttons].sort()).toEqual(['sl', 'sr']);
-    expect([...parseReport(report({ left: 0x20 }), 'left').buttons]).toEqual(['sl']);
-    expect(parseReport(report({ left: 0xc0 }), 'left').buttons.size).toBe(0);
-    expect(parseReport(report({ right: 0xf0 }), 'left').buttons.size).toBe(0);
+    expect([...parseReport(report({ right: 0xf0 }), 'right', false).buttons].sort()).toEqual(['sl', 'sr']);
+    expect([...parseReport(report({ left: 0x20 }), 'left', false).buttons]).toEqual(['sl']);
+    expect(parseReport(report({ left: 0xc0 }), 'left', false).buttons.size).toBe(0);
+    expect(parseReport(report({ right: 0xf0 }), 'left', false).buttons.size).toBe(0);
   });
 
   it('turns the stick with the grip', () => {
     /* pushed toward the unrotated top: that is left on the left Joy-Con and right on the right one */
     const up = report({ y: 3600 });
-    expect(parseReport(up, 'left').x).toBe(-1);
-    expect(parseReport(up, 'right').x).toBe(1);
+    expect(parseReport(up, 'left', false).x).toBe(-1);
+    expect(parseReport(up, 'right', false).x).toBe(1);
+  });
+});
+
+describe('Joy-Con report, held upright', () => {
+  it('names face buttons by position', () => {
+    const right = (bit: number) => [...parseReport(report({ right: bit }), 'right', true).buttons];
+    const left = (bit: number) => [...parseReport(report({ left: bit }), 'left', true).buttons];
+    /* B, A, X, Y and down, right, up, left */
+    expect([0x04, 0x08, 0x02, 0x01].flatMap(right)).toEqual(['south', 'east', 'north', 'west']);
+    expect([0x01, 0x04, 0x02, 0x08].flatMap(left)).toEqual(['south', 'east', 'north', 'west']);
+    expect(right(0xc0)).toEqual(['shoulder']);
+    expect(left(0xc0)).toEqual(['shoulder']);
+  });
+
+  it('takes the stick as it is', () => {
+    expect(parseReport(report({ y: 3600 }), 'left', true)).toMatchObject({ x: 0, y: 1 });
+    expect(parseReport(report({ x: 3600 }), 'right', true)).toMatchObject({ x: 1, y: 0 });
   });
 });
 
@@ -59,44 +76,83 @@ describe('commands', () => {
       ...over,
     }) as unknown as State;
 
-  it('shares two controllers between three players', () => {
-    expect(playersOf(0, 2, 3)).toEqual([0, 2]);
-    expect(playersOf(1, 2, 3)).toEqual([1]);
+  it('gives a controller to one player only', () => {
+    expect(command(game({ cur: 2, slot: 0 }), 0, 'east', false)).toBeNull();
+    expect(command(game({ cur: 2, slot: 0 }), 2, 'east', false)).toEqual({ kind: 'play', act: 'lock' });
+    /* a fourth controller among three players */
+    expect(command(game({ slot: 0 }), 3, 'north', false)).toBeNull();
+  });
+
+  it('lets one player per controller choose a character at the same time', () => {
+    const sel = (i: number, ready: boolean[]) => ({ i, ready });
+    expect(choosers(sel(0, [false, false, false]), [0, 1, 2])).toEqual([0, 1, 2]);
+    expect(choosers(sel(0, [false, true, false]), [0, 1, 2])).toEqual([0, 2]);
+    /* whoever has no controller waits for the mouse */
+    expect(choosers(sel(0, [false, false, false]), [0, 1])).toEqual([0, 1]);
+    /* without controllers it is one after the other */
+    expect(choosers(sel(1, [false, false, false]), [])).toEqual([1]);
+  });
+
+  it('shows whose controller it is in the character select', () => {
+    const select = (ready: boolean[]) => ({ phase: 'select', roster: [{}, {}, {}], sel: { i: 0, ready } }) as unknown as State;
+    expect(command(select([false, false, false]), 1, 'shoulder', false)).toEqual({ kind: 'spotlight', player: 1 });
+    expect(command(select([true, true, true]), 0, 'sl', false)).toEqual({ kind: 'spotlight', player: 0 });
+    expect(command(select([false, false, false]), 3, 'shoulder', false)).toBeNull();
+    expect(command(select([false, false, false]), 0, 'shoulder', true)).toBeNull();
+  });
+
+  it('leaves the shared actions to player 1, or whoever stands in', () => {
+    const select = { phase: 'select', roster: [{}, {}], sel: { i: 0, ready: [true, true] } } as unknown as State;
+    const shared = [
+      [game({ phase: 'setup' }), 'east', false], [select, 'east', false], [game({ phase: 'end' }), 'east', true],
+      [game({ phase: 'draw' }), 'east', false], [game({ phase: 'draw' }), 'start', false], [game(), 'start', false],
+    ] as const;
+    for (const [S, button, held] of shared) {
+      expect(command(S, 0, button, held)).not.toBeNull();
+      expect(command(S, 1, button, held)).toBeNull();
+      expect(command(S, 1, button, held, true)).not.toBeNull();
+    }
+  });
+
+  it('takes back "Bereit" with the bottom button', () => {
+    const select = (ready: boolean[]) => ({ phase: 'select', roster: [{}, {}], sel: { i: 0, ready } }) as unknown as State;
+    expect(command(select([true, true]), 1, 'south', false)).toEqual({ kind: 'unready', player: 1 });
+    expect(command(select([true, false]), 1, 'south', false)).toBeNull();
   });
 
   it('lets only the active player choose and lock', () => {
-    expect(command(game(), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 0 });
+    expect(command(game(), 0, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 0 });
     /* from a gap the stick lands on the card next to it, and from there on the next gap */
-    expect(command(game({ slot: 0 }), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'peek', i: 0 });
-    expect(command(game({ slot: null, peek: 0 }), 0, 2, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
-    expect(command(game({ slot: null, peek: 0 }), 0, 2, 'left', false)).toEqual({ kind: 'play', act: 'slot', i: 0 });
-    expect(command(game({ slot: null, peek: 0 }), 0, 2, 'south', false)).toBeNull();
-    expect(command(game(), 1, 2, 'right', false)).toBeNull();
-    expect(command(game({ slot: 0 }), 0, 2, 'south', false)).toEqual({ kind: 'play', act: 'lock' });
-    expect(command(game({ slot: 0 }), 1, 2, 'south', false)).toBeNull();
+    expect(command(game({ slot: 0 }), 0, 'right', false)).toEqual({ kind: 'play', act: 'peek', i: 0 });
+    expect(command(game({ slot: null, peek: 0 }), 0, 'right', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
+    expect(command(game({ slot: null, peek: 0 }), 0, 'left', false)).toEqual({ kind: 'play', act: 'slot', i: 0 });
+    expect(command(game({ slot: null, peek: 0 }), 0, 'east', false)).toBeNull();
+    expect(command(game(), 1, 'right', false)).toBeNull();
+    expect(command(game({ slot: 0 }), 0, 'east', false)).toEqual({ kind: 'play', act: 'lock' });
+    expect(command(game({ slot: 0 }), 1, 'east', false)).toBeNull();
   });
 
   it('lets others call HITSTER! and place their card', () => {
-    expect(command(game({ slot: 0 }), 1, 2, 'north', false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
+    expect(command(game({ slot: 0 }), 1, 'north', false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
     const placing = game({ slot: 0, placing: 0, chal: [{ pi: 1, slot: null }] });
-    expect(command(placing, 1, 2, 'right', false)).toEqual({ kind: 'cursor', i: 1 });
-    expect(command(placing, 0, 2, 'south', false)).toBeNull();
-    expect(command({ ...placing, cursor: 1 }, 1, 2, 'south', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
+    expect(command(placing, 1, 'right', false)).toEqual({ kind: 'cursor', i: 1 });
+    expect(command(placing, 0, 'east', false)).toBeNull();
+    expect(command({ ...placing, cursor: 1 }, 1, 'east', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
   });
 
-  it('calls HITSTER! with SL and SR too, and nothing else', () => {
-    for (const button of ['sl', 'sr'] as const) {
-      expect(command(game({ slot: 0 }), 1, 2, button, false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
-      expect(command(game({ slot: 0 }), 1, 2, button, true)).toBeNull();
-      expect(command(game(), 1, 2, button, false)).toBeNull();
-      for (const phase of ['setup', 'draw', 'reveal', 'end'] as const) expect(command(game({ phase, slot: 0 }), 1, 2, button, false)).toBeNull();
+  it('calls HITSTER! with every shoulder button, and nothing else', () => {
+    for (const button of ['sl', 'sr', 'shoulder'] as const) {
+      expect(command(game({ slot: 0 }), 1, button, false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });
+      expect(command(game({ slot: 0 }), 1, button, true)).toBeNull();
+      expect(command(game(), 1, button, false)).toBeNull();
+      for (const phase of ['setup', 'draw', 'reveal', 'end'] as const) expect(command(game({ phase, slot: 0 }), 1, button, false)).toBeNull();
     }
   });
 
   it('needs a long press to spend chips', () => {
-    expect(command(game(), 0, 2, 'west', false)).toBeNull();
-    expect(command(game(), 0, 2, 'west', true)).toEqual({ kind: 'play', act: 'buy' });
-    expect(command(game(), 0, 2, 'east', true)).toEqual({ kind: 'play', act: 'skip' });
+    expect(command(game(), 0, 'west', false)).toBeNull();
+    expect(command(game(), 0, 'west', true)).toEqual({ kind: 'play', act: 'buy' });
+    expect(command(game(), 0, 'south', true)).toEqual({ kind: 'play', act: 'skip' });
   });
 });
 
@@ -119,7 +175,7 @@ describe('gamepads', () => {
   it('reads face buttons, stick and d-pad', () => {
     const read = (axes: number[], ...on: number[]) => readGamepad({ axes, buttons: pressed(...on) } as unknown as Gamepad);
     expect([...read([0, 0], 0, 3).buttons]).toEqual(['south', 'north']);
-    expect([...read([0, 0], 4, 5, 6, 7).buttons]).toEqual([]);
+    expect([...read([0, 0], 4, 7).buttons]).toEqual(['shoulder']);
     expect(read([0.8, -0.6])).toMatchObject({ x: 0.8, y: 0.6 });
     expect(read([0.1, 0], 14)).toMatchObject({ x: -1 });
   });

@@ -50,10 +50,10 @@ function face(shades: boolean, sad: boolean) {
 }
 
 /* The limb coordinates are set every frame by the dancer loop, so they are not listed here. */
-function Placeholder({ c, mode, cls }: { c: Character; mode: Mood; cls: string }) {
+function Placeholder({ c, mode, cls, solo }: { c: Character; mode: Mood; cls: string; solo?: number }) {
   const [behind, front] = ACCESSORIES[c.acc] || [null, null];
   return (
-    <svg class={`dancer ${cls}`} data-mode={mode} viewBox="0 0 200 220" role="img" aria-label={charName(c.id)}>
+    <svg class={`dancer ${cls}`} data-mode={mode} data-solo={solo} viewBox="0 0 200 220" role="img" aria-label={charName(c.id)}>
       <ellipse cx="100" cy="204" rx="44" ry="7" fill="rgba(16,18,26,.16)" />
       <g stroke-linecap="round" fill="none">
         <line stroke={INK} stroke-width="17" />
@@ -75,9 +75,9 @@ const KIND_FOR_MOOD: Record<Mood, ImageKind> = {
 };
 
 /** A character in one mood, as artwork if there is some, otherwise as a placeholder figure. */
-export function Figure({ id, mode, cls = '' }: { id: string; mode: Mood; cls?: string }) {
+export function Figure({ id, mode, cls = '', solo }: { id: string; mode: Mood; cls?: string; solo?: number }) {
   const url = charImage(id, KIND_FOR_MOOD[mode]);
-  if (!url) return <Placeholder c={charOf(id)} mode={mode} cls={cls} />;
+  if (!url) return <Placeholder c={charOf(id)} mode={mode} cls={cls} solo={solo} />;
   const still = mode === 'dance' ? charImage(id, 'pick') : null;
   return (
     <div class={`cfig ${cls}`} data-mode={mode}>

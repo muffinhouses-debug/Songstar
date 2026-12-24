@@ -94,7 +94,7 @@ export interface State {
   roster: RosterEntry[];
   charNames: Record<string, string>;
   open: Record<string, boolean>;
-  /** Character select: who is choosing, who is ready, and the tile under the mouse (a preview). */
+  /** Character select: who the mouse is choosing for, who is ready, and the tile under the mouse (a preview). */
   sel: { i: number; ready: boolean[]; hover?: string | null } | null;
   chal: Challenge[];
   placing: number | null;

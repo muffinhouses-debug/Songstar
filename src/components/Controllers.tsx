@@ -1,4 +1,3 @@
-import { playersOf } from '../input/commands';
 import { unknownPads } from '../input/gamepad';
 import { connect, supported } from '../input/joycon';
 import { padSignal, pads, renumber } from '../input/pads';
@@ -7,12 +6,14 @@ import { S } from '../store';
 import { Button } from './ui';
 
 export const LEGEND: [string, string][] = [
+  ['Controller 1', 'startet das Spiel und die nächste Runde, steuert die Musik'],
   ['Stick oder Steuerkreuz', 'Lücke oder Charakter wählen'],
-  ['Untere Taste', 'bestätigen, aufdecken, weiter'],
-  ['Obere Taste, Joy-Con auch SL / SR', 'Hitster! rufen'],
+  ['Rechte Taste', 'bestätigen, aufdecken, weiter'],
+  ['Schultertasten oder obere Taste', 'Hitster! rufen'],
+  ['Schultertasten', 'bei der Charakterwahl: zeigen, wer du bist'],
   ['Linke Taste', 'Titel gewusst (+1 Chip), gehalten: Karte holen'],
-  ['Rechte Taste', 'gehalten: Song überspringen'],
-  ['Plus / Minus, Menü', 'Musik an und aus'],
+  ['Untere Taste', 'gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen'],
+  ['Plus / Minus, Menü', 'Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant'],
 ];
 
 export function UnknownPads() {
@@ -20,14 +21,17 @@ export function UnknownPads() {
   return names.length ? <p class="mt-2 text-sm font-bold text-orange">Der Browser kennt die Tasten nicht: {names.join(', ')}. Versuch es in Chrome oder Edge oder stell den Controller auf den Xbox-Modus um.</p> : null;
 }
 
+const nameOf = (i: number) => S.roster[i].name.trim() || 'Person ' + (i + 1);
+
 export function Controllers() {
   padSignal.useSubscribe();
+  const without = S.roster.map((_, i) => i).filter((i) => i >= seatCount());
   return (
     <>
       <span class="mt-5 mb-2 block text-[17px] font-bold">Controller ({pads.length})</span>
       <p class="mt-0 mb-2 text-sm opacity-85">Xbox, PlayStation, Switch Pro und andere: per Kabel oder Bluetooth verbinden, dann eine Taste drücken.</p>
       <p class="mt-0 mb-2 text-sm opacity-85">
-        {supported() ? 'Joy-Cons: per Bluetooth koppeln, dann hier verbinden. Quer halten.' : 'Joy-Cons gehen nur in Chrome oder Edge am Computer.'} <a href="/controller">Testseite</a>
+        {supported() ? 'Joy-Cons: per Bluetooth koppeln, dann hier verbinden. Hochkant halten; auf quer stellt ihr bei der Charakterwahl um.' : 'Joy-Cons gehen nur in Chrome oder Edge am Computer.'} <a href="/controller">Testseite</a>
       </p>
       <div class="flex flex-wrap gap-2">
         {supported() && <Button variant="ghost" size="sm" onClick={() => connect().catch(() => {})}>Joy-Con verbinden</Button>}
@@ -38,13 +42,13 @@ export function Controllers() {
         <ul class="mt-2 mb-0 list-none p-0 text-sm">
           {Array.from({ length: seatCount() }, (_, seat) => {
             const pad = pads.find((p) => p.seat === seat);
-            const names = playersOf(seat, seatCount(), S.roster.length).map((i) => S.roster[i].name.trim() || 'Person ' + (i + 1));
             return (
               <li key={seat} class={pad ? '' : 'font-bold text-orange'}>
-                <b>Controller {seat + 1}</b> ({pad ? pad.name : 'nicht verbunden'}): {names.join(', ') || 'niemand'}
+                <b>Controller {seat + 1}</b> ({pad ? pad.name : 'nicht verbunden'}): {seat < S.roster.length ? nameOf(seat) : 'niemand'}
               </li>
             );
           })}
+          {without.length > 0 && <li><b>Ohne Controller</b> (Maus oder Touch): {without.map(nameOf).join(', ')}</li>}
         </ul>
       )}
       {pads.length > 0 && (
