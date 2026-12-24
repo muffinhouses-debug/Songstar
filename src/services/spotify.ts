@@ -209,15 +209,23 @@ function loadSdk() {
       emit();
     });
     player.addListener('not_ready', () => {
+      log('not_ready');
       status.ready = false;
       emit();
     });
     player.addListener('player_state_changed', (s: any) => {
-      state = s && { paused: s.paused, position: s.position / 1000, duration: s.duration / 1000, at: Date.now() };
-      audioSignal.emit();
+      log('state', s && { paused: s.paused, loading: s.loading, position: s.position });
+      readState(s);
     });
+    player.addListener('autoplay_failed', () => {
+      log('autoplay_failed');
+      if (session) fail('Der Browser hat den Ton blockiert. Tippe auf Play.');
+    });
+    clearInterval(watching);
+    watching = setInterval(() => void watch(), 1000);
     for (const ev of ['initialization_error', 'authentication_error', 'account_error', 'playback_error'])
       player.addListener(ev, (e: { message: string }) => {
+        log(ev, e.message);
         status.error = ev === 'account_error' ? 'Zum Abspielen braucht das Konto Spotify Premium.' : e.message;
         emit();
       });
@@ -230,8 +238,109 @@ function loadSdk() {
 
 const time = () => (state ? state.position + (state.paused ? 0 : (Date.now() - state.at) / 1000) : 0);
 
+const log = (...info: unknown[]) => console.info('[spotify]', ...info);
+
+function readState(s: any) {
+  state = s && { paused: s.paused, position: s.position / 1000, duration: s.duration / 1000, at: Date.now() };
+  audioSignal.emit();
+}
+
+/* ===== watching over a song =====
+   Spotify's player sometimes goes quiet a few seconds into a song, paused or stuck, without reporting an error. */
+interface Session {
+  uri: string;
+  since: number;
+  /** Last position the player really reached, in ms, and when it got there. */
+  position: number;
+  moved: number;
+  tries: number;
+}
+
+const STUCK_MS = 3000;
+/* a restart would only throw away what a slow connection has loaded so far */
+const LOADING_MS = 8000;
+/* later than this, a pause more likely comes from a headset button or another device */
+const EARLY_MS = 20_000;
+const MAX_TRIES = 3;
+
+let session: Session | null = null;
+/** The track started last, for going on after a pause. */
+let current = '';
+let watching: ReturnType<typeof setInterval> | undefined;
+
+function begin(uri: string, position: number) {
+  const now = Date.now();
+  session = { uri, since: now, position, moved: now, tries: 0 };
+}
+
+function fail(message: string) {
+  session = null;
+  S.aerr = true;
+  S.perr = message;
+  audioSignal.emit();
+}
+
+async function watch() {
+  const mine = session;
+  if (!mine) return;
+  const s = await player?.getCurrentState();
+  if (session !== mine) return;
+  const now = Date.now();
+  /* the real position, so the progress bar does not run on without sound */
+  readState(s ?? null);
+  if (s && !s.paused && s.position !== mine.position) {
+    mine.position = s.position;
+    mine.moved = now;
+    return;
+  }
+  if (!s || s.paused) {
+    const ended = s && s.position === 0 && mine.position > s.duration - 5000;
+    if (ended || now - mine.since > EARLY_MS) {
+      session = null;
+      return;
+    }
+  }
+  if (now - mine.moved < (s?.loading ? LOADING_MS : STUCK_MS)) return;
+  if (mine.tries === MAX_TRIES) {
+    log('gave up');
+    pause();
+    fail('Spotify spielt den Song nicht weiter. Tippe auf Play oder überspring ihn.');
+    return;
+  }
+  mine.tries++;
+  mine.moved = now;
+  log('stopped by itself, try', mine.tries, s && { paused: s.paused, loading: s.loading, position: s.position });
+  try {
+    if (s?.paused && mine.tries === 1) await player.resume();
+    else await startTrack(mine.uri, mine.position);
+  } catch (e) {
+    log('restart failed', (e as Error).message);
+  }
+}
+
 /* Counts up with every play and pause, so a retry never starts a song the game has moved on from. */
 let playRequest = 0;
+let pausing: Promise<unknown> | undefined;
+
+function pause() {
+  playRequest++;
+  session = null;
+  if (player) pausing = Promise.race([player.pause(), new Promise((done) => setTimeout(done, 1000))]).catch(() => {});
+}
+
+/** Returns false if the game has moved on in the meantime. */
+async function startTrack(uri: string, position: number) {
+  const mine = ++playRequest;
+  const wanted = () => mine === playRequest;
+  /* a pause still on its way would stop the new song */
+  await pausing;
+  if (!wanted()) return false;
+  await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ uris: [uri], position_ms: position }),
+  }, wanted);
+  return wanted();
+}
 
 const engine: Engine = {
   ready: () => status.connected && status.ready,
@@ -246,17 +355,20 @@ const engine: Engine = {
   },
   async play(song, start) {
     state = null;
-    const mine = ++playRequest;
-    await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
-      method: 'PUT',
-      body: JSON.stringify({ uris: [spotifyUri(song)], position_ms: Math.round(start * 1000) }),
-    }, () => mine === playRequest);
+    activate();
+    const uri = spotifyUri(song)!;
+    const position = Math.round(start * 1000);
+    if (await startTrack(uri, position)) {
+      current = uri;
+      begin(uri, position);
+    }
   },
-  toggle: () => void player?.togglePlay(),
-  pause() {
-    playRequest++;
-    void player?.pause();
+  toggle() {
+    if (state && !state.paused) return pause();
+    if (current) begin(current, Math.round(time() * 1000));
+    void player?.resume();
   },
+  pause,
   seek: (t) => void player?.seek(Math.round(t * 1000)),
   time,
   duration: () => state?.duration ?? NaN,
@@ -299,6 +411,8 @@ async function init(id: string | null) {
 }
 
 function logout() {
+  clearInterval(watching);
+  session = null;
   player?.disconnect();
   player = null;
   status.ready = false;
