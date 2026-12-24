@@ -76,7 +76,7 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 | Ordner | Inhalt |
 |---|---|
 | `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
-| `src/screens`, `src/components` | Oberfläche |
+| `src/screens`, `src/components` | Oberfläche. Die Spielbildschirme liegen auf einer Bühne (`GameStage.tsx`, `src/lib/fit.ts`), die auf das Fenster skaliert und nie scrollt; nur das Setup ist eine normale Seite. |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
 | `src/services` | Anmeldung, Playlists und Jahres-Abgleich |
 | `src/input` | Joy-Cons über WebHID, andere Controller über die Gamepad-API |

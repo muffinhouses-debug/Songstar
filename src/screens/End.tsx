@@ -1,8 +1,8 @@
 /* End of the game: award ceremony (podium and ranking) and statistics, as two tabs. */
-import { useEffect } from 'preact/hooks';
 import { Avatar, Figure } from '../characters/Figure';
+import { HudButtons } from '../components/GameStage';
 import { Timeline } from '../components/Timeline';
-import { Button, Panel } from '../components/ui';
+import { Button } from '../components/ui';
 import { newGame, showEndTab, toSetup } from '../game/actions';
 import { ranking } from '../game/rules';
 import { playerStats, rate, type PlayerStats, type Tally } from '../lib/stats';
@@ -26,10 +26,12 @@ function confettiPieces() {
 const CONFETTI = confettiPieces();
 
 const STEPS: Record<number, string> = {
-  1: 'h-[clamp(120px,18vw,200px)] bg-lime',
-  2: 'h-[clamp(84px,13vw,150px)] bg-white',
-  3: 'h-[clamp(60px,9vw,110px)] bg-orange',
+  1: 'h-[32cqh] bg-lime',
+  2: 'h-[23cqh] bg-white',
+  3: 'h-[15cqh] bg-orange',
 };
+
+const END_BUTTON = 'leading-tight not-wide:min-h-11! not-wide:px-2! not-wide:text-[13px]!';
 
 const indexOf = (p: { name: string; char: string }) => S.players.findIndex((x) => x.name === p.name && x.char === p.char);
 
@@ -38,55 +40,62 @@ function Tabs() {
     <button
       role="tab"
       aria-selected={S.endTab === k}
-      class={`min-h-12 border-0 border-b-3 bg-transparent px-4 text-lg font-bold text-white ${S.endTab === k ? 'border-lime' : 'border-transparent opacity-70 hover:opacity-100'}`}
+      class={`min-h-12 border-0 border-b-3 bg-transparent px-4 text-lg font-bold text-white not-wide:min-h-10 not-wide:px-2 not-wide:text-[15px] ${S.endTab === k ? 'border-lime' : 'border-transparent opacity-70 hover:opacity-100'}`}
       onClick={() => showEndTab(k)}
     >
       {label}
     </button>
   );
-  return <div class="mb-4 flex gap-1 border-b border-white/20" role="tablist">{tab('podium', 'Siegerehrung')}{tab('stats', 'Statistiken')}</div>;
+  return (
+    <header class="flex flex-none items-center justify-between gap-2">
+      <div class="flex gap-1" role="tablist">{tab('podium', 'Siegerehrung')}{tab('stats', 'Statistiken')}</div>
+      <HudButtons />
+    </header>
+  );
 }
 
 function Ceremony() {
   const rk = ranking(S);
   const tie = rk.length > 1 && rk[1].rank === 1;
+  const title = tie ? andList(rk.filter((p) => p.rank === 1).map((p) => p.name)) + ' gewinnen gemeinsam!' : rk[0].name + ' gewinnt!';
   const order = [[rk[1], 2], [rk[0], 1], [rk[2], 3]] as const;
   return (
-    <section class="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-6 max-[860px]:grid-cols-1">
-      <div class="ceremony-glow relative overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#141a8f,#0b1056)] px-4 pt-6 text-center">
+    <section class="flex min-h-0 flex-1 gap-5 compact:gap-3 tall:flex-col tall:gap-2">
+      <div class="ceremony-glow relative flex min-h-0 flex-[1.3] flex-col overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#141a8f,#0b1056)] px-4 pt-4 text-center not-wide:rounded-2xl not-wide:px-2 not-wide:pt-2">
         <div class="conf pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           {CONFETTI.map((style, i) => <i key={i} style={style} />)}
         </div>
-        <h1 class="relative z-1 text-[clamp(30px,4.6vw,52px)] text-balance">
-          {tie ? andList(rk.filter((p) => p.rank === 1).map((p) => p.name)) + ' gewinnen gemeinsam!' : rk[0].name + ' gewinnt!'}
+        <h1 class={`relative z-1 mb-1 line-clamp-3 flex-none text-balance ${title.length > 32 ? 'text-[28px] not-wide:text-base' : 'text-[44px] not-wide:text-[22px]'}`}>
+          {title}
         </h1>
-        <div class="relative z-1 mx-auto mt-6 grid max-w-[620px] grid-cols-3 items-end gap-2">
-          {order.map(([p, pos]) =>
-            p ? (
-              <div key={pos} class="grid min-w-0 justify-items-center gap-1.5">
-                <div class={`pf relative aspect-[200/220] ${pos === 1 ? 'w-[min(100%,200px)]' : 'w-[min(100%,160px)]'}`}><Figure id={p.char} mode={p.rank === 1 ? 'win' : 'clap'} /></div>
-                <div class={`grid w-full content-start justify-items-center rounded-t-2xl pt-3 font-display text-[clamp(32px,5vw,56px)] leading-none text-dark ${STEPS[pos]}`}>{p.rank}</div>
-                <div class="text-[clamp(15px,2vw,19px)] font-bold leading-[1.15] wrap-anywhere">{p.name}</div>
-                <div class="mb-4 text-[13px] opacity-85">{cardTxt(p.cards.length)}</div>
-              </div>
-            ) : <div key={pos} />,
-          )}
+        <div class="relative z-1 mx-auto min-h-0 w-full max-w-[760px] flex-1 [container-type:size]">
+          <div class="grid h-full grid-cols-3 items-end gap-2">
+            {order.map(([p, pos]) =>
+              p ? (
+                <div key={pos} class="grid justify-items-center">
+                  <div class={`pf relative aspect-[200/220] ${pos === 1 ? 'w-[min(30cqw,38cqh)]' : 'w-[min(26cqw,33cqh)]'}`}><Figure id={p.char} mode={p.rank === 1 ? 'win' : 'clap'} /></div>
+                  <div class={`mt-1 grid w-full content-start justify-items-center rounded-t-2xl pt-[2cqh] font-display text-[min(13cqh,56px)] leading-none text-dark ${STEPS[pos]}`}>{p.rank}</div>
+                  <div class="grid h-10 w-full content-center bg-dark/45 text-[15px] leading-tight not-wide:h-8 not-wide:text-xs not-wide:leading-tight"><b class="truncate px-1">{p.name}</b><small class="opacity-85">{cardTxt(p.cards.length)}</small></div>
+                </div>
+              ) : <div key={pos} />,
+            )}
+          </div>
         </div>
       </div>
-      <div class="grid gap-4">
-        <Panel class="grid gap-1 p-3!">
+      <div class="flex min-h-0 flex-1 flex-col justify-center gap-4 not-wide:gap-2 tall:flex-none">
+        <div class="flex min-h-0 flex-col rounded-[22px] bg-(--soft) p-3 not-wide:rounded-xl not-wide:p-1">
           {rk.map((p) => (
-            <button key={p.name + p.char} class="flex min-h-14 items-center gap-3 rounded-xl border-0 bg-transparent px-2 text-left text-white hover:bg-white/10" onClick={() => showEndTab('stats', indexOf(p))}>
-              <span class="w-8 font-display text-2xl">{p.rank}</span>
-              <Avatar id={p.char} />
-              <span class="grid flex-1 leading-tight"><b class="truncate">{p.name}</b><small class="opacity-75">{cardTxt(p.cards.length)} · {chipTxt(p.chips)}</small></span>
-              <span class="text-2xl opacity-60" aria-hidden="true">›</span>
+            <button key={p.name + p.char} class="flex h-16 min-h-0 flex-initial items-center gap-3 rounded-xl border-0 bg-transparent px-2 text-left text-white hover:bg-white/10 compact:h-10 tall:h-[5.4cqh]" onClick={() => showEndTab('stats', indexOf(p))}>
+              <span class="w-8 font-display text-2xl not-wide:w-5 not-wide:text-base">{p.rank}</span>
+              <Avatar id={p.char} cls="sm" />
+              <span class="grid flex-1 leading-tight not-wide:flex not-wide:items-baseline not-wide:justify-between not-wide:gap-2 not-wide:text-sm"><b class="truncate">{p.name}</b><small class="flex-none whitespace-nowrap opacity-75">{cardTxt(p.cards.length)} · {chipTxt(p.chips)}</small></span>
+              <span class="text-2xl leading-none opacity-60" aria-hidden="true">›</span>
             </button>
           ))}
-        </Panel>
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
-          <Button size="lg" onClick={() => newGame(true)}>Nochmal genau so spielen</Button>
-          <Button size="lg" variant="ghost" onClick={toSetup}>Zurück zum Hauptmenü</Button>
+        </div>
+        <div class="grid flex-none gap-3 not-wide:grid-cols-2 not-wide:gap-2">
+          <Button size="lg" class={END_BUTTON} onClick={() => newGame(true)}>Nochmal genau so spielen</Button>
+          <Button size="lg" class={END_BUTTON} variant="ghost" onClick={toSetup}>Zurück zum Hauptmenü</Button>
         </div>
       </div>
     </section>
@@ -94,10 +103,17 @@ function Ceremony() {
 }
 
 const Bar = ({ label, t, color }: { label: string; t: Tally; color: string }) => (
-  <div class="grid grid-cols-[minmax(0,7em)_minmax(0,1fr)_auto] items-center gap-2 text-sm">
-    <span class="truncate">{label}</span>
-    <span class="h-3 overflow-hidden rounded-full bg-white/12"><span class="block h-full rounded-full" style={{ width: rate(t) + '%', background: color }} /></span>
+  <div class="grid max-h-7 min-h-0 flex-1 grid-cols-[minmax(0,6em)_minmax(0,1fr)_auto] items-center gap-2 text-sm leading-none not-wide:gap-1.5 not-wide:text-[11px]">
+    <span class="truncate leading-[1.2]">{label}</span>
+    <span class="h-3 overflow-hidden rounded-full bg-white/12 not-wide:h-2"><span class="block h-full rounded-full" style={{ width: rate(t) + '%', background: color }} /></span>
     <span class="whitespace-nowrap tabular-nums opacity-85">{t.right}/{t.total}</span>
+  </div>
+);
+
+const Bars = ({ title, rows, color }: { title: string; rows: [string, Tally][]; color: string }) => (
+  <div class="flex min-h-0 flex-1 flex-col gap-1 not-wide:gap-0.5">
+    <span class="truncate text-sm font-semibold opacity-80 not-wide:text-[11px]">{title}</span>
+    {rows.map(([k, t]) => <Bar key={k} label={k} t={t} color={color} />)}
   </div>
 );
 
@@ -111,69 +127,58 @@ function Figures({ st }: { st: PlayerStats }) {
     ['Übersprungen', st.skipped],
   ];
   return (
-    <dl class="m-0 grid grid-cols-3 gap-2 max-[480px]:grid-cols-2">
+    <dl class="m-0 grid flex-none grid-cols-3 gap-2 not-wide:gap-1">
       {items.map(([k, v]) => (
-        <div key={k} class="rounded-xl bg-white/8 px-3 py-2">
-          <dt class="text-xs font-semibold opacity-75">{k}</dt>
-          <dd class="m-0 font-display text-lg leading-tight">{v}</dd>
+        <div key={k} class="rounded-xl bg-white/8 px-3 py-1.5 not-wide:rounded-lg not-wide:px-2 not-wide:py-0.5">
+          <dt class="truncate text-xs font-semibold opacity-75 not-wide:text-[10px] not-wide:leading-tight">{k}</dt>
+          <dd class="m-0 truncate font-display text-lg leading-tight not-wide:text-[13px]">{v}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
+/** One player at a time; the list on the side switches between them. */
 function Stats() {
   const stats = playerStats(S);
   const rk = ranking(S);
-  useEffect(() => {
-    if (S.statFor !== null) document.getElementById('stat-' + S.statFor)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [S.statFor]);
+  const i = S.statFor ?? indexOf(rk[0]);
+  const p = rk.find((r) => indexOf(r) === i)!;
+  const st = stats[i];
+  const color = PLAYER_COLORS[i];
   const total = (S.log || []).filter((e) => e.how === 'guess').length;
-  const genres = Object.keys(Object.assign({}, ...stats.map((s) => s.genres)));
+  const decades = Object.entries(st.decades).sort(([a], [b]) => (a.length - b.length) || a.localeCompare(b));
+  const gs = Object.entries(st.genres).sort(([, a], [, b]) => b.total - a.total).slice(0, 6);
   return (
-    <section class="grid gap-4">
-      <p class="m-0 opacity-85">
-        {total} Songs gespielt. {genres.length ? `Genres aus den Musikdateien: ${genres.length}.` : 'Die Songs hatten keine Genre-Angaben, deshalb zählen hier die Jahrzehnte.'}
-      </p>
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-4">
-        {rk.map((p) => {
-          const i = indexOf(p);
-          const st = stats[i];
-          const color = PLAYER_COLORS[i];
-          const decades = Object.entries(st.decades).sort(([a], [b]) => (a.length - b.length) || a.localeCompare(b));
-          const gs = Object.entries(st.genres).sort(([, a], [, b]) => b.total - a.total).slice(0, 6);
+    <section class="flex min-h-0 flex-1 gap-4 compact:gap-2 tall:flex-col tall:gap-2">
+      <div class="flex w-[220px] flex-none flex-col gap-2 compact:w-[130px] compact:gap-1 tall:w-full tall:flex-row tall:gap-1">
+        {rk.map((r) => {
+          const k = indexOf(r);
           return (
-            <Panel key={i} class={`grid content-start gap-3 ${S.statFor === i ? 'outline-3 outline-lime' : ''}`}>
-              <div id={'stat-' + i} class="flex scroll-mt-4 items-center gap-3">
-                <Avatar id={p.char} cls="lg" />
-                <div class="grid leading-tight">
-                  <h3 class="text-2xl">{p.rank}. {p.name}</h3>
-                  <span class="text-sm opacity-80">
-                    {cardTxt(p.cards.length)}
-                    {st.bestGenre ? ` · kennt sich mit ${st.bestGenre} aus` : st.bestDecade ? ` · stark in den ${st.bestDecade}` : ''}
-                  </span>
-                </div>
-              </div>
-              <Figures st={st} />
-              {gs.length > 0 && (
-                <div class="grid gap-1.5">
-                  <span class="text-sm font-semibold opacity-80">Genres (richtig / gespielt)</span>
-                  {gs.map(([g, t]) => <Bar key={g} label={g} t={t} color={color} />)}
-                </div>
-              )}
-              {decades.length > 0 && (
-                <div class="grid gap-1.5">
-                  <span class="text-sm font-semibold opacity-80">Jahrzehnte (richtig / gespielt)</span>
-                  {decades.map(([d, t]) => <Bar key={d} label={d} t={t} color={color} />)}
-                </div>
-              )}
-              <div>
-                <span class="text-sm font-semibold opacity-80">Zeitleiste</span>
-                <Timeline player={p} cardSize="rank" />
-              </div>
-            </Panel>
+            <button key={k} class={`flex h-16 min-h-0 flex-initial items-center gap-2.5 rounded-xl border-0 border-b-4 border-(--pc) px-2.5 text-left font-bold compact:h-10 compact:gap-1.5 compact:px-1.5 compact:text-[13px] tall:h-11 tall:flex-1 tall:justify-center tall:px-0 ${k === i ? 'bg-white text-dark' : 'bg-white/14 text-white hover:bg-white/24'}`} style={{ '--pc': PLAYER_COLORS[k] }} aria-pressed={k === i} aria-label={r.name} onClick={() => showEndTab('stats', k)}>
+              <Avatar id={r.char} cls="sm" /><span class="truncate tall:hidden">{r.name}</span>
+            </button>
           );
         })}
+        <p class="m-0 mt-auto text-sm leading-snug opacity-85 not-wide:hidden">{total} Songs gespielt.{!gs.length && ' Ohne Genre-Angaben in den Musikdateien zählen hier die Jahrzehnte.'}</p>
+      </div>
+      <div key={i} class="flex min-h-0 flex-1 flex-col gap-3 rounded-[22px] bg-(--soft) p-4 not-wide:gap-1.5 not-wide:rounded-xl not-wide:p-2">
+        <div class="flex flex-none items-baseline gap-3 leading-tight">
+          <h2 class="flex-none text-3xl not-wide:text-lg">{p.rank}. {p.name}</h2>
+          <span class="truncate text-base opacity-80 not-wide:text-xs">
+            {cardTxt(p.cards.length)}
+            {st.bestGenre ? ` · kennt sich mit ${st.bestGenre} aus` : st.bestDecade ? ` · stark in den ${st.bestDecade}` : ''}
+          </span>
+        </div>
+        <Figures st={st} />
+        <div class="flex min-h-0 flex-1 gap-6 not-wide:gap-3">
+          {gs.length > 0 && <Bars title="Genres (richtig / gespielt)" rows={gs} color={color} />}
+          {decades.length > 0 && <Bars title="Jahrzehnte (richtig / gespielt)" rows={decades} color={color} />}
+        </div>
+        <div class="flex-none not-wide:hidden"><Timeline player={p} cardSize="rank" /></div>
+        <div class="wide:hidden flex flex-none gap-0.5" aria-label="Zeitleiste">
+          {p.cards.map((id) => <span key={id} class="max-w-14 flex-1 rounded bg-white/16 py-1 text-center text-[11px] leading-none font-bold tabular-nums">{S.pool[id].y}</span>)}
+        </div>
       </div>
     </section>
   );

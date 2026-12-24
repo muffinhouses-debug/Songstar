@@ -19,17 +19,19 @@ export function Player() {
     el.value = String(mine ? position() : 0);
   });
   return (
-    <div class="relative grid w-full justify-items-center gap-2.5">
-      <button class="flex size-[76px] items-center justify-center rounded-full border-0 bg-lime text-dark shadow-[0_6px_0_rgba(0,0,0,.2)] [&_svg]:size-[34px]" id="pp" aria-label={on ? 'Pause' : 'Abspielen'} onClick={togglePlay}>
+    <div class="relative grid w-full flex-none gap-2">
+      <div class="flex w-full items-center gap-3">
+      <button class="flex size-16 flex-none items-center justify-center rounded-full border-0 bg-lime text-dark shadow-[0_5px_0_rgba(0,0,0,.25)] active:translate-y-1 active:shadow-[0_1px_0_rgba(0,0,0,.25)] not-wide:size-12 [&_svg]:size-1/2" id="pp" aria-label={on ? 'Pause' : 'Abspielen'} onClick={togglePlay}>
         {on ? <PauseIcon /> : <PlayIcon />}
       </button>
-      <div class="flex w-full max-w-[340px] items-center gap-2.5 text-sm font-semibold tabular-nums">
+      <div class="flex flex-1 items-center gap-2.5 text-sm font-semibold tabular-nums">
         <span id="tm">{S.prep ? 'lädt …' : mine ? mmss(position()) : '0:00'}</span>
         <input ref={bar} class="h-7 flex-1 accent-lime" type="range" id="pos" min="0" step="0.1" aria-label="Position im Song" onInput={(e) => seek(+e.currentTarget.value)} />
         <span id="du">{mine ? mmss(duration()) : '–:––'}</span>
       </div>
+      </div>
       {S.aerr && (
-        <div class="rounded-[14px] bg-white px-3.5 py-2.5 text-center font-semibold text-dark">
+        <div class="absolute inset-x-0 bottom-full z-2 mb-2 rounded-[14px] bg-white px-3 py-2 text-center text-sm leading-tight shadow-[0_4px_0_rgba(0,0,0,.28)] not-wide:text-xs font-semibold text-dark">
           {S.perr || 'Diese Datei kann der Browser nicht abspielen.'}{' '}
           <Button size="sm" onClick={() => play(S.phase === 'draw' ? 'draw' : 'skipfree')}>Song überspringen</Button>
         </div>

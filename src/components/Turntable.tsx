@@ -3,6 +3,7 @@ import { curFx, isPlaying, sourceOf } from '../audio/player';
 import { audioSignal } from '../audio/signal';
 import { FX_LABEL } from '../lib/util';
 import { S } from '../store';
+import { FitSquare } from './GameStage';
 
 const GROOVES = [128, 116, 104, 92, 80, 68];
 
@@ -13,8 +14,8 @@ export function Turntable() {
   const on = sourceOf(s) ? isPlaying() : S.phase === 'play';
   const fx = s.f ? curFx() : 'normal';
   return (
-    <div class="relative aspect-square w-full">
-      <svg class={`block size-full ${on ? 'tt-on' : ''}`} viewBox="0 0 400 400" role="img" aria-label={on ? 'Plattenspieler, der Song läuft' : 'Plattenspieler, angehalten'}>
+    <FitSquare>
+      <svg class={`block size-full overflow-visible ${on ? 'tt-on' : ''}`} viewBox="0 0 400 400" role="img" aria-label={on ? 'Plattenspieler, der Song läuft' : 'Plattenspieler, angehalten'}>
         <rect x="8" y="24" width="384" height="352" rx="28" fill="#1b2033" />
         <rect x="8" y="24" width="384" height="352" rx="28" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="3" />
         <rect x="22" y="340" width="356" height="22" rx="11" fill="#141826" />
@@ -37,7 +38,7 @@ export function Turntable() {
         <circle cx="356" cy="330" r="9" fill={on ? 'var(--color-lime)' : '#3a4058'} />
       </svg>
       {fx !== 'normal' && <span class="absolute top-3 left-3 rounded-full bg-dark px-2.5 py-1 text-[13px] font-bold text-lime">{FX_LABEL[fx]}</span>}
-      <span class="absolute right-3 bottom-[11%] rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-bold">Noch {S.deck.length}</span>
-    </div>
+      <span class="absolute right-3 bottom-[11%] rounded-full not-wide:hidden bg-white/12 px-2.5 py-0.5 text-xs font-bold">Noch {S.deck.length}</span>
+    </FitSquare>
   );
 }
