@@ -1,4 +1,4 @@
-/* Placeholder animation: every figure on screen is posed each frame; one shared state per mood.
+/* Placeholder animation: every figure on screen is posed each frame; one shared state per mood (and `solo`).
    This writes to the SVG directly so that 60 fps do not go through rendering. */
 import { bassLevel } from '../audio/local';
 import { isPlaying, sourceOf } from '../audio/player';
@@ -60,17 +60,21 @@ function geom(st: Dance) {
   return { segs, head: `translate(${Hd[0].toFixed(1)} ${Hd[1].toFixed(1)}) rotate(${(T * 1.5).toFixed(1)})` };
 }
 
+/** Figures with the same key move alike; `solo` gives a figure its own moves on the same beat. */
+const keyOf = (s: SVGElement) => (s.dataset.mode || 'dance') + ' ' + (s.dataset.solo ?? '');
+
 function frame(now: number) {
   requestAnimationFrame(frame);
   const on = musicOn();
   document.querySelectorAll('.cfig[data-mode=dance]').forEach((x) => x.classList.toggle('on', on));
   const ds = document.querySelectorAll<SVGElement>('svg.dancer');
   if (!ds.length) return;
-  const modes = new Set<string>();
-  ds.forEach((s) => modes.add(s.dataset.mode || 'dance'));
+  const keys = new Set<string>();
+  ds.forEach((s) => keys.add(keyOf(s)));
   const g: Record<string, ReturnType<typeof geom>> = {};
-  modes.forEach((m) => {
-    const st = stateOf(m);
+  keys.forEach((key) => {
+    const m = key.split(' ')[0];
+    const st = stateOf(key);
     let live = false;
     if (m === 'dance' && on) {
       live = true;
@@ -107,10 +111,10 @@ function frame(now: number) {
     }
     for (let i = 0; i < st.cur.length; i++) st.cur[i] += (st.tgt[i] - st.cur[i]) * (live ? 0.32 : 0.1);
     st.b *= 0.86;
-    g[m] = geom(st);
+    g[key] = geom(st);
   });
   ds.forEach((svg) => {
-    const G = g[svg.dataset.mode || 'dance'];
+    const G = g[keyOf(svg)];
     if (!G) return;
     const lines = svg.querySelectorAll('line');
     G.segs.forEach(([a, b], i) => {

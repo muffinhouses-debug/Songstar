@@ -88,15 +88,16 @@ export function openSelect(i: number) {
   toTop();
 }
 
-export function pickChar(id: string) {
+/** A character belongs to whoever has it, "Bereit" or not: nobody else can take it. */
+export const isTaken = (id: string, player: number) => S.roster.some((r, i) => i !== player && r.char === id);
+
+/** Without a player it is the mouse choosing; controllers name theirs, so everyone can pick at once. */
+export function pickChar(id: string, player = S.sel!.i) {
+  if (isTaken(id, player)) return;
   update(() => {
-    const act = S.sel!.i;
-    const o = S.roster.findIndex((r) => r.char === id);
-    if (o >= 0 && o !== act) {
-      if (S.sel!.ready[o]) return;
-      S.roster[o].char = S.roster[act].char; /* swap with a player who has not locked in yet */
-    }
-    S.roster[act].char = id;
+    S.roster[player].char = id;
+    /* a mouse left lying on a tile must not hide what the controller chose */
+    if (player === S.sel!.i) S.sel!.hover = null;
   });
   sfx('tick');
 }
@@ -109,23 +110,7 @@ export function editPlayer(i: number) {
   sfx('tick');
 }
 
-export function ready() {
-  update(() => {
-    const sel = S.sel!;
-    const n = S.roster.length;
-    sel.ready[sel.i] = true;
-    for (let k = 1; k <= n; k++) {
-      const j = (sel.i + k) % n;
-      if (!sel.ready[j]) {
-        sel.i = j;
-        break;
-      }
-    }
-  });
-  sfx('ok');
-}
-
-/** The "Bereit" box of a player: ticking it hands the choice to the next player who is not ready. */
+/** The "Bereit" box of a player: if the mouse was choosing for them, it moves on to the next player who is not ready. */
 export function setReady(i: number, on: boolean) {
   update(() => {
     const sel = S.sel!;
@@ -134,6 +119,8 @@ export function setReady(i: number, on: boolean) {
       sel.i = i;
       return;
     }
+    if (i !== sel.i) return;
+    sel.hover = null;
     const n = S.roster.length;
     for (let k = 1; k <= n; k++) {
       const j = (i + k) % n;
@@ -144,6 +131,16 @@ export function setReady(i: number, on: boolean) {
     }
   });
   sfx(on ? 'ok' : 'tick');
+}
+
+/** "Bereit" taken back with a controller: the mouse stays with its player, unless that one is done. */
+export function takeBackReady(i: number) {
+  update(() => {
+    const sel = S.sel!;
+    if (sel.ready[sel.i]) sel.i = i;
+    sel.ready[i] = false;
+  });
+  sfx('tick');
 }
 
 /** Typing a name makes that player the one who chooses, without taking back "Bereit". */

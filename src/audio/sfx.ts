@@ -4,7 +4,8 @@ import { ensureCtx } from './context';
 
 let noiseBuf: AudioBuffer | null = null;
 
-export function sfx(name: string) {
+/** `player` gives each player their own pitch, for sounds that say who it was. */
+export function sfx(name: string, player = 0) {
   if (!S.sfx) return;
   const c = ensureCtx();
   if (!c) return;
@@ -72,6 +73,7 @@ export function sfx(name: string) {
       break;
     case 'hitster': noise(t, 0.3, 250, 3500, 0.6); [392, 494, 587].forEach((f) => { tone(f, t + 0.22, 0.28, 'sawtooth', 0.08); tone(f * 2, t + 0.22, 0.2, 'square', 0.02); }); break;
     case 'tick': noise(t, 0.05, 2800, 2800, 0.45, 3); tone(1200, t, 0.06, 'square', 0.03); break;
+    case 'here': [1, 1.5, 2].forEach((k, i) => tone(330 * 2 ** (player / 6) * k, t + i * 0.09, 0.22, 'square', 0.09)); break;
     case 'ok': tone(784, t, 0.15, 'square', 0.08); tone(1047, t + 0.12, 0.35, 'square', 0.08); break;
     case 'no': tone(240, t, 0.28, 'sawtooth', 0.1, 200); tone(190, t + 0.28, 0.5, 'sawtooth', 0.1, 120); break;
   }

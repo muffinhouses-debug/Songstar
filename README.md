@@ -39,18 +39,21 @@ Xbox-, PlayStation-, Switch-Pro- und andere Controller per Kabel oder Bluetooth 
 
 Joy-Cons (Switch 1) gehen nur in Chrome oder Edge auf Mac oder Windows: Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen.
 
-`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu einer Person; bei mehr Personen als Controllern teilen sie sich reihum. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu. Zwei baugleiche Controller (außer Joy-Cons) kann der Browser nicht unterscheiden, sie können nach dem Neuladen vertauscht sein.
+`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu genau einer Person: Controller 1 zu P1, Controller 2 zu P2 und so weiter. Wer keinen hat, spielt mit Maus oder Touch. Controller 1 hat die Leitung: Nur er startet das Spiel und die nächste Runde, schaltet die Musik und deckt im Zieh-Modus die Karten auf. Ist er nicht verbunden, übernimmt der nächste. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu. Zwei baugleiche Controller (außer Joy-Cons) kann der Browser nicht unterscheiden, sie können nach dem Neuladen vertauscht sein.
 
-| Taste (Joy-Con quer gehalten) | Wirkung |
+Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person spielt: Art des Controllers, beim Joy-Con auch Farbe und Haltung, ohne Controller eine Maus. Joy-Cons hält man hochkant oder quer, voreingestellt ist hochkant; umstellen per Klick auf das Bild oder mit Plus / Minus. Die Tasten richten sich nach der Haltung: „unten“ und „rechts“ gelten so, wie man den Joy-Con hält, im Bild grün (rechts, bestätigen) und orange (unten, zurück). Die Haltung bleibt pro Joy-Con gespeichert.
+
+| Taste | Wirkung |
 |---|---|
 | Stick oder Steuerkreuz | Lücke, Jahreskiste oder Charakter wählen (auf der Tastatur: Pfeile, Enter) |
-| Unten | bestätigen, aufdecken, weiter |
-| Oben, am Joy-Con auch SL oder SR | Hitster! rufen |
+| Rechts | bestätigen, aufdecken, weiter |
+| Schultertasten oder oben | Hitster! rufen |
+| Schultertasten | bei der Charakterwahl: die eigene Figur springt hervor |
 | Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
-| Rechts | gehalten: Song überspringen |
-| Plus / Minus, Menü | Musik an und aus |
+| Unten | gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen |
+| Plus / Minus, Menü | Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant |
 
-Die übrigen Schultertasten sind nicht belegt.
+Schultertasten sind am Joy-Con SL und SR, hochkant auch L / ZL und R / ZR. Quer gehalten sind L / ZL und R / ZR nicht belegt.
 
 ## Funktionen
 
