@@ -22,13 +22,14 @@ function openGaps(S: State) {
   return Array.from({ length: n }, (_, i) => i).filter((i) => !S.chal.some((c) => c.slot === i) && (S.placing === null || i !== S.slot));
 }
 
-/** Moves along gap, card, gap, card … of the active timeline: on a gap that gap is chosen, on a card its song is shown. */
+/** Moves from gap to gap of the active timeline, skipping the cards. From a card opened by click it goes to the gap beside it. */
 export function browse(S: State, dir: 1 | -1): Command | null {
   if (S.locked) return null;
   const n = S.players[S.cur].cards.length;
-  const at = S.slot != null ? 2 * S.slot : S.peek != null ? 2 * S.peek + 1 : null;
-  const p = at === null ? (dir > 0 ? 0 : 2 * n) : Math.max(0, Math.min(2 * n, at + dir));
-  return p % 2 ? { kind: 'play', act: 'peek', i: (p - 1) / 2 } : { kind: 'play', act: 'slot', i: p / 2 };
+  let i = dir > 0 ? 0 : n;
+  if (S.slot != null) i = Math.max(0, Math.min(n, S.slot + dir));
+  else if (S.peek != null) i = dir > 0 ? S.peek + 1 : S.peek;
+  return { kind: 'play', act: 'slot', i };
 }
 
 /** The next free gap for someone placing a HITSTER! card. */

@@ -59,7 +59,7 @@ Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person sp
 
 | Taste | Wirkung |
 |---|---|
-| Stick oder Steuerkreuz | Lücke, Karte oder Charakter wählen (auf der Tastatur: Pfeile, Enter); hoch und runter bei der Charakterwahl: Name aus früheren Spielen; im Menü und bei der Siegerehrung: Knopf wählen |
+| Stick oder Steuerkreuz | Lücke oder Charakter wählen (auf der Tastatur: Pfeile, Enter); hoch und runter bei der Charakterwahl: Name aus früheren Spielen; im Menü und bei der Siegerehrung: Knopf wählen |
 | Rechts | bestätigen, einloggen, weiter; bei der Charakterwahl steigt damit ein Controller ohne Spieler ein; Controller 1 setzt damit, wenn alle anderen Controller bereit sind, auch die Personen ohne Controller auf „Bereit“; bei der Siegerehrung gehalten: nochmal spielen |
 | Schultertasten oder oben | Hitster! rufen |
 | Schultertasten | bei der Charakterwahl: die eigene Figur springt hervor |

@@ -1,5 +1,5 @@
-/* A player's timeline as a row of song cards. Browsing lands on gaps (to place the song)
-   and on cards (to see the whole title and the artist); controllers and arrow keys do the same. */
+/* A player's timeline as a row of song cards. Controllers and arrow keys move from gap to gap;
+   clicking a card shows its whole title and the artist. */
 import { useEffect, useRef } from 'preact/hooks';
 import { play } from '../game/actions';
 import { PLAYER_COLORS } from '../lib/util';
