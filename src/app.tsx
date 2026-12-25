@@ -20,7 +20,7 @@ const SCREENS = { setup: Setup, lobby: Lobby, select: Select, order: Order, play
 export const startKeys = (signal: AbortSignal) => document.addEventListener('keydown', (e) => {
   if (settingsOpen() || orderOpen()) return;
   if (e.key === 'Escape' && (S.phase === 'select' || S.phase === 'lobby')) update(() => (S.phase = S.phase === 'select' ? 'lobby' : 'setup'));
-  /* arrows and Enter browse the record crates like a controller stick */
+  /* arrows and Enter browse the timeline like a controller stick */
   const el = e.target as HTMLElement;
   if (S.phase !== 'play' || el.closest?.('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;
   const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;

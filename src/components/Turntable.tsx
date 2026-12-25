@@ -49,7 +49,7 @@ export function Turntable() {
         <circle cx="356" cy="330" r="9" fill={on ? 'var(--color-lime)' : '#3a4058'} />
       </svg>
       {fx !== 'normal' && <span class="absolute top-3 left-3 rounded-full bg-dark px-2.5 py-1 text-[13px] font-bold text-lime">{FX_LABEL[fx]}</span>}
-      <span class="absolute right-3 bottom-[11%] rounded-full not-wide:hidden bg-white/12 px-2.5 py-0.5 text-xs font-bold">Noch {S.deck.length}</span>
+      <span class="absolute bottom-[8%] left-3 rounded-full bg-dark not-wide:hidden px-2.5 py-0.5 text-xs font-bold">Noch {S.deck.length}</span>
     </FitSquare>
   );
 }

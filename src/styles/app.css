@@ -124,13 +124,11 @@
 @keyframes fall { 0% { opacity: 1; transform: translate(0,0) rotate(0) } 100% { opacity: 1; transform: translate(var(--dx), calc(100cqh + 40px)) rotate(var(--r)) } }
 .spin { animation: spin 4s linear infinite; transform-origin: 50% 50%; }
 
-/* ===== play screen: turntable, record crates, chips, HITSTER! corner ===== */
+/* ===== play screen: turntable, chips, HITSTER! corner ===== */
 .tt-disc { transform-origin: 178px 196px; animation: spin 1.8s linear infinite; animation-play-state: paused; }
 .tt-on .tt-disc { animation-play-state: running; }
 .tt-arm { transform-origin: 352px 74px; transform: rotate(-26deg); transition: transform .8s cubic-bezier(.3,1.3,.5,1); }
 .tt-on .tt-arm { transform: rotate(var(--arm)); }
-.crates { background: linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.34)); box-shadow: inset 0 -16px 0 rgba(0,0,0,.25); }
-.crate-box { background: repeating-linear-gradient(0deg, #b7773a 0 17px, #8f5726 17px 20px); box-shadow: inset 0 -6px 0 rgba(0,0,0,.22); }
 .drop { animation: drop .45s cubic-bezier(.3,1.5,.5,1); }
 @keyframes drop { from { transform: translateY(-70px) rotate(-90deg); opacity: 0 } }
 .hzone { background: repeating-linear-gradient(115deg, rgba(255,255,255,.04) 0 16px, transparent 16px 40px), linear-gradient(180deg, #141a8f, #0d1263); }
