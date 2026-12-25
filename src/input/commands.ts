@@ -54,6 +54,8 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
   if (S.phase === 'setup') return master && button === ACCEPT && !held ? { kind: 'start' } : null;
 
   if (button === 'start' && held) return master ? { kind: 'menu' } : null;
+  /* the game settings are buttons: the master controller moves through them like a menu */
+  if (S.phase === 'lobby') return null;
 
   if (S.phase === 'select') {
     const sel = S.sel!;

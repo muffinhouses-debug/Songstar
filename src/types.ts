@@ -34,8 +34,12 @@ export interface Deck {
   on: boolean;
   own?: boolean;
   local?: boolean;
+  /** Where the playlist comes from; decks saved before this was kept count as Spotify. */
+  from?: DeckSource;
   songs: Song[];
 }
+
+export type DeckSource = 'spotify' | 'apple' | 'files';
 
 export interface RosterEntry {
   name: string;
@@ -115,7 +119,7 @@ export interface GameRecord extends GameSummary {
   log: TurnLog[];
 }
 
-export type Phase = 'setup' | 'select' | 'order' | 'play' | 'reveal' | 'draw' | 'end';
+export type Phase = 'setup' | 'lobby' | 'select' | 'order' | 'play' | 'reveal' | 'draw' | 'end';
 export type Fx = 'normal' | 'rev' | 'up' | 'down';
 
 export interface State {

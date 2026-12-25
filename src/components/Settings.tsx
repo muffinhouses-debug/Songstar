@@ -14,7 +14,7 @@ export const Label = ({ children }: { children: ComponentChildren }) => (
 );
 export const Note = ({ children }: { children: ComponentChildren }) => <p class="mt-2 text-sm opacity-85">{children}</p>;
 
-const isRunning = () => S.phase !== 'setup' && S.phase !== 'select';
+const isRunning = () => S.phase !== 'setup' && S.phase !== 'lobby' && S.phase !== 'select';
 /* a resumed game keeps its own songs, whatever is selected in the setup */
 const hasLocal = () => (isRunning() ? S.pool.some((s) => s.f) : S.decks.some((d) => d.on && d.local));
 const hasOther = () => (isRunning() ? S.pool.some((s) => !s.f) : S.decks.some((d) => d.on && !d.local));

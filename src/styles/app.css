@@ -146,6 +146,10 @@
 [data-layout=tall] .order-card { transform: translate(var(--tall-x), var(--tall-y)); }
 
 /* ===== player select ===== */
+.lobby-bg { background: radial-gradient(circle at 18% 20%, rgba(255,77,109,.22), transparent 40%), radial-gradient(circle at 85% 80%, rgba(63,169,255,.25), transparent 45%), repeating-linear-gradient(115deg, rgba(255,255,255,.04) 0 18px, transparent 18px 46px), linear-gradient(160deg, #151b8f, #090c40); }
+.chaos.is-on { background: linear-gradient(100deg, #ff4d6d, #c77dff, #3fa9ff, #3ddc84, #ff4d6d); background-size: 300% 100%; animation: chaos 3s linear infinite; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+@keyframes chaos { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .chaos.is-on { animation: none; } }
 .select-bg { background: repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 18px, transparent 18px 46px), linear-gradient(160deg, #151b8f, #090c40); }
 .pfig { background: radial-gradient(ellipse 60% 26% at 50% 96%, rgba(0,0,0,.45), transparent 70%), radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--pc) 55%, #fff) 0 30%, transparent 31%), linear-gradient(180deg, color-mix(in srgb, var(--pc) 30%, #0d1263), #0d1263); box-shadow: inset 0 0 0 3px transparent; transition: box-shadow .2s; }
 .pfig:has(.fbd) { background: radial-gradient(ellipse 60% 26% at 50% 96%, rgba(0,0,0,.45), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--pc) 30%, #0d1263), #0d1263); }

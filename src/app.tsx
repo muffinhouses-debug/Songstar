@@ -12,13 +12,14 @@ import { Play } from './screens/Play';
 import { Reveal } from './screens/Reveal';
 import { Select } from './screens/Select';
 import { Setup } from './screens/Setup';
+import { Lobby } from './screens/Lobby';
 import { S, useStore } from './store';
 
-const SCREENS = { setup: Setup, select: Select, order: Order, play: Play, reveal: Reveal, draw: Draw, end: End };
+const SCREENS = { setup: Setup, lobby: Lobby, select: Select, order: Order, play: Play, reveal: Reveal, draw: Draw, end: End };
 
 export const startKeys = (signal: AbortSignal) => document.addEventListener('keydown', (e) => {
   if (settingsOpen() || orderOpen()) return;
-  if (e.key === 'Escape' && S.phase === 'select') update(() => (S.phase = 'setup'));
+  if (e.key === 'Escape' && (S.phase === 'select' || S.phase === 'lobby')) update(() => (S.phase = S.phase === 'select' ? 'lobby' : 'setup'));
   /* arrows and Enter browse the record crates like a controller stick */
   const el = e.target as HTMLElement;
   if (S.phase !== 'play' || el.closest?.('input, textarea, select') || e.altKey || e.ctrlKey || e.metaKey) return;

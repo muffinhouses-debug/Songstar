@@ -4,8 +4,7 @@ import { sfx } from '../audio/sfx';
 import { CHARS } from '../characters/chars';
 import { spotlight } from '../characters/spotlight';
 import { openSettings, settingsDialog } from '../components/Settings';
-import { addPlayer, canAddPlayer, isTaken, newGame, openSelect, pickChar, pickName, pickRandom, play, resultListeners, setAllReady, setReady, takeBackReady, update } from '../game/actions';
-import { songPool, songsNeeded } from '../game/rules';
+import { addPlayer, canAddPlayer, isTaken, newGame, openLobby, openSelect, startFromLobby, pickChar, pickName, pickRandom, play, resultListeners, setAllReady, setReady, takeBackReady, update } from '../game/actions';
 import { nameKey } from '../lib/people';
 import { freeNames } from '../services/history';
 import { S } from '../store';
@@ -50,9 +49,8 @@ function tryGame(keepPlayers: boolean) {
 
 function start() {
   if (S.phase === 'select') return tryGame(false);
-  if (songPool(S).length < songsNeeded(S)) return;
-  if (S.mode === 'timeline') openSelect(0);
-  else newGame(false);
+  if (S.phase === 'setup') return openLobby();
+  if (!startFromLobby()) rumble(masterSeat(), 'nope');
 }
 
 export function run(c: Command) {

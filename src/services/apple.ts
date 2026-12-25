@@ -123,7 +123,7 @@ async function connect() {
 function load(name: string, items: any[]) {
   const songs = items.map(toSong).filter((s): s is Song => !!s);
   if (!songs.length) throw new Error('In dieser Playlist sind keine abspielbaren Songs.');
-  addDeck(name, 'Apple-Music-Playlist', songs);
+  addDeck(name, 'Apple-Music-Playlist', songs, 'apple');
 }
 
 function loadPlaylist(id: string, name?: string) {
