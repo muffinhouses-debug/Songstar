@@ -6,9 +6,9 @@ import type { Button } from './pads';
 export type Command =
   | { kind: 'play'; act: GameAction; i?: number }
   | { kind: 'cursor'; i: number }
-  | { kind: 'start' | 'again' | 'music' }
-  | { kind: 'cycle'; player: number; dir: 1 | -1 }
-  | { kind: 'ready' | 'unready'; player: number }
+  | { kind: 'start' | 'again' | 'music' | 'original' | 'menu' | 'allready' }
+  | { kind: 'cycle' | 'name'; player: number; dir: 1 | -1 }
+  | { kind: 'ready' | 'unready' | 'join' | 'random'; player: number }
   | { kind: 'spotlight' | 'grip'; player: number };
 
 /** Everyone choosing a character right now: the players with a connected controller, and the one the mouse chooses for.
@@ -47,10 +47,13 @@ export const isCall = (b: Button) => b === 'north' || isShoulder(b);
 export const isShoulder = (b: Button) => b === 'shoulder' || b === 'sl' || b === 'sr';
 
 /** `me` is the player the controller belongs to; with more controllers than players the last ones have nobody.
-    What is nobody's turn (start, again, music, the shared cards of draw mode) is up to the `master`, player 1. */
-export function command(S: State, me: number, button: Button, held: boolean, master = me === 0): Command | null {
+    What is nobody's turn (start, again, music, the menu, the shared cards of draw mode) is up to the `master`, player 1,
+    and so is going on after the reveal when the active player has no controller (`alone`). */
+export function command(S: State, me: number, button: Button, held: boolean, master = me === 0, alone = false): Command | null {
   const dir = button === 'left' ? -1 : button === 'right' ? 1 : null;
   if (S.phase === 'setup') return master && button === ACCEPT && !held ? { kind: 'start' } : null;
+
+  if (button === 'start' && held) return master ? { kind: 'menu' } : null;
 
   if (S.phase === 'select') {
     const sel = S.sel!;
@@ -58,9 +61,13 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
     if (isShoulder(button)) return playing && !held ? { kind: 'spotlight', player: me } : null;
     if (button === 'start') return playing && !held ? { kind: 'grip', player: me } : null;
     if (button === DECLINE) return playing && sel.ready[me] && !held ? { kind: 'unready', player: me } : null;
-    if (sel.ready.every(Boolean)) return master && button === ACCEPT && !held ? { kind: 'start' } : null;
-    if (!playing || sel.ready[me] || held) return null;
+    if (held) return null;
+    if (master && button === ACCEPT && sel.ready.every(Boolean)) return { kind: 'start' };
+    if (!playing) return button === ACCEPT ? { kind: 'join', player: me } : null;
+    if (sel.ready[me]) return master && button === ACCEPT ? { kind: 'allready' } : null;
+    if (button === 'west') return { kind: 'random', player: me };
     if (dir) return { kind: 'cycle', player: me, dir };
+    if (button === 'up' || button === 'down') return { kind: 'name', player: me, dir: button === 'up' ? -1 : 1 };
     return button === ACCEPT ? { kind: 'ready', player: me } : null;
   }
 
@@ -68,6 +75,8 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
 
   if (S.phase === 'draw') {
     if (held || !master) return null;
+    if (S.flipped && button === 'north') return { kind: 'original' };
+    if (S.aerr && !S.flipped && button === ACCEPT) return { kind: 'play', act: 'draw' };
     if (button === ACCEPT) return { kind: 'play', act: S.flipped ? 'draw' : 'flip' };
     return button === 'start' ? { kind: 'music' } : null;
   }
@@ -76,9 +85,13 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
   const active = me === S.cur;
 
   if (S.phase === 'reveal') {
-    if (held || !active) return null;
+    if (held || !(active || (master && alone))) return null;
+    if (button === 'north') return { kind: 'original' };
     return button === ACCEPT ? { kind: 'play', act: 'next' } : button === 'west' ? { kind: 'play', act: 'earn' } : null;
   }
+
+  /* the song cannot be played: on to another one */
+  if (S.aerr && master && button === ACCEPT && !held) return { kind: 'play', act: 'skipfree' };
 
   /* play: while someone places a HITSTER! card, only their controller counts */
   if (S.placing !== null) {

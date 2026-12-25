@@ -2,7 +2,7 @@
    While this is open, controllers do nothing else. */
 import { createSignal } from '../store';
 import { isShoulder } from './commands';
-import { pads, rumble, swapPads, type Button } from './pads';
+import { cancelHold, pads, rumble, swapPads, type Button } from './pads';
 
 /** Long enough to see who ended up where. */
 const CLOSE_MS = 1200;
@@ -35,7 +35,7 @@ export function orderPress(seat: number, button: Button, held: boolean): number 
   const pad = pads.find((p) => p.seat === seat);
   if (!done || !pad || held) return null;
   /* the rest of this press must not reach the game once this is closed */
-  clearTimeout(pad.timers.get(button));
+  cancelHold(seat, button);
   if (button === 'east') closeOrder();
   if (!done || !isShoulder(button) || done.includes(pad.id)) return null;
   const to = done.length;

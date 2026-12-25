@@ -64,15 +64,59 @@ export interface LastReveal {
   cost?: number;
 }
 
-/** One turn, kept for the statistics after the game. */
+/** One turn, kept for the statistics and the saved game. Drawing cards has no players, `p` is -1 there. */
 export interface TurnLog {
   p: number;
   song: number;
-  how: 'guess' | 'buy' | 'skip';
+  how: 'guess' | 'buy' | 'skip' | 'draw';
   ok: boolean;
   chal?: { pi: number; ok: boolean }[];
   thief?: number | null;
   earned?: boolean;
+}
+
+export interface Tally {
+  right: number;
+  total: number;
+}
+
+export interface PlayerStats {
+  turns: number;
+  right: number;
+  bought: number;
+  skipped: number;
+  named: number;
+  calls: number;
+  steals: number;
+  decades: Record<string, Tally>;
+  genres: Record<string, Tally>;
+  /** Best decade and genre: most right guesses, then the better rate. */
+  bestDecade: string | null;
+  bestGenre: string | null;
+}
+
+/** A saved game as listed in the history. */
+export interface GameSummary {
+  id: string;
+  start: number;
+  /** When it was won, null while it runs or if it was left early. */
+  end: number | null;
+  /** When this state was saved; an older one never replaces a newer one. */
+  saved: number;
+  mode: State['mode'];
+  target: number;
+  /** Number of different songs that were played. */
+  count: number;
+  /** Their cards are indices into the songs of the record. */
+  players: Player[];
+  /** What each of them did, in the same order. */
+  stats: PlayerStats[];
+}
+
+/** Everything about one game, independent of the decks it was played with. */
+export interface GameRecord extends GameSummary {
+  songs: { t: string; a: string; y: number; g?: string }[];
+  log: TurnLog[];
 }
 
 export type Phase = 'setup' | 'select' | 'play' | 'reveal' | 'draw' | 'end';
@@ -127,6 +171,12 @@ export interface State {
   cursor: number | null;
   /** Card of the active timeline being looked at while browsing. */
   peek: number | null;
+  /** Play with every song, or only with those no saved game has used. */
+  songPick: 'all' | 'new';
+  /** Keys (songKey) of all songs that were played in any saved game. */
+  played: Set<string>;
+  /** Identifies the current game in the history. */
+  game: { id: string; start: number } | null;
   /** Every turn of the current game, for the statistics. */
   log: TurnLog[];
   /** Tab of the end screen and the player opened in the statistics. */

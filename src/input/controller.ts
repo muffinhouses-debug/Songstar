@@ -1,17 +1,21 @@
 /* Runs controller commands through the same actions as the mouse, and answers with vibration. */
-import { togglePlay } from '../audio/player';
+import { curFx, playId, togglePlay } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { CHARS } from '../characters/chars';
 import { spotlight } from '../characters/spotlight';
-import { isTaken, newGame, openSelect, pickChar, play, resultListeners, setReady, takeBackReady, update } from '../game/actions';
-import { buildPool } from '../game/rules';
+import { openSettings, settingsDialog } from '../components/Settings';
+import { addPlayer, canAddPlayer, isTaken, newGame, openSelect, pickChar, pickName, pickRandom, play, resultListeners, setAllReady, setReady, takeBackReady, update } from '../game/actions';
+import { songPool, songsNeeded } from '../game/rules';
+import { nameKey } from '../lib/people';
+import { freeNames } from '../services/history';
 import { S } from '../store';
 import { command, isCall, type Command } from './commands';
 import { initGamepads } from './gamepad';
 import { cues } from './haptics';
 import { initJoycons, turnGrip } from './joycon';
 import { orderOpen, orderPress } from './order';
-import { listeners, masterSeat, pads, rumble } from './pads';
+import { focusFirst, navPress, navRoot } from './nav';
+import { cancelHold, listeners, masterSeat, pads, rumble, swapPads } from './pads';
 
 function cycle(player: number, dir: 1 | -1) {
   const free = CHARS.filter((c) => !isTaken(c.id, player));
@@ -19,9 +23,34 @@ function cycle(player: number, dir: 1 | -1) {
   pickChar(free[(at + dir + free.length) % free.length].id, player);
 }
 
+/** Steps through the names of earlier games; a new name needs the keyboard. */
+function cycleName(player: number, dir: 1 | -1) {
+  const names = freeNames(player);
+  const at = names.findIndex((n) => nameKey(n) === nameKey(S.roster[player].name));
+  if (!names.length || (at === 0 && names.length === 1)) return rumble(player, 'nope');
+  pickName(names[at < 0 ? (dir > 0 ? 0 : names.length - 1) : (at + dir + names.length) % names.length], player);
+}
+
+/** A controller without a player gets one of its own. */
+function join(seat: number) {
+  if (!canAddPlayer()) return rumble(seat, 'nope');
+  const player = S.roster.length;
+  swapPads(seat, player);
+  addPlayer(false);
+  sfx('here', player);
+  rumble(player, 'here');
+}
+
+/** Starting can be refused: too few songs, or two players with the same name. */
+function tryGame(keepPlayers: boolean) {
+  const before = S.game;
+  newGame(keepPlayers);
+  if (S.game === before) rumble(masterSeat(), 'nope');
+}
+
 function start() {
-  if (S.phase === 'select') return newGame(false);
-  if (buildPool(S.decks).length < (S.mode === 'timeline' ? S.roster.length + 3 : 1)) return;
+  if (S.phase === 'select') return tryGame(false);
+  if (songPool(S).length < songsNeeded(S)) return;
   if (S.mode === 'timeline') openSelect(0);
   else newGame(false);
 }
@@ -31,9 +60,22 @@ export function run(c: Command) {
     case 'play': return void play(c.act, c.i);
     case 'cursor': return update(() => (S.cursor = c.i));
     case 'start': return start();
-    case 'again': return newGame(true);
+    case 'again': return tryGame(true);
     case 'music': return togglePlay();
+    case 'original':
+      if (S.mystery === null || !S.pool[S.mystery].f || curFx() === 'normal') return rumble(masterSeat(), 'nope');
+      return void playId(S.mystery, 'normal');
+    case 'menu':
+      openSettings();
+      return focusFirst(settingsDialog()!);
+    case 'join': return join(c.player);
+    case 'random': return pickRandom(c.player);
+    case 'allready':
+      /* everyone with a controller answers for themselves */
+      if (pads.some((p) => S.sel!.ready[p.seat] === false)) return rumble(masterSeat(), 'nope');
+      return setAllReady();
     case 'cycle': return cycle(c.player, c.dir);
+    case 'name': return cycleName(c.player, c.dir);
     case 'spotlight':
       spotlight(c.player);
       sfx('here', c.player);
@@ -66,12 +108,20 @@ export function startControllers(signal: AbortSignal) {
       if (to !== null) sfx('here', to);
       return;
     }
-    const c = command(S, seat, button, held, seat === masterSeat());
+    const master = seat === masterSeat();
+    const root = master ? navRoot() : null;
+    const used = root && navPress(root, button, held);
+    if (used === 'done') cancelHold(seat, button);
+    if (used) return;
+    const phase = S.phase;
+    const c = command(S, seat, button, held, master, !pads.some((p) => p.seat === S.cur));
     if (c?.kind === 'play') {
       /* a long press to spend chips without having enough */
       if (!play(c.act, c.i)) rumble(seat, 'nope');
     } else if (c) run(c);
     else if (S.phase === 'play' && !held && isCall(button) && S.players[seat]) rumble(seat, 'nope');
+    /* holding on must not do something on the next screen */
+    if (S.phase !== phase) cancelHold(seat, button);
   };
   const onResult: Parameters<typeof resultListeners.add>[0] = (act, r) => {
     if (!pads.length) return;

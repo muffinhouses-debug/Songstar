@@ -5,6 +5,7 @@ import { Figure } from '../characters/Figure';
 import { AfterControls } from '../components/Audio';
 import { decadeBg, TransitionName, TransitionOverlay, transitionClass } from '../components/Card';
 import { centerIn, FitSquare } from '../components/GameStage';
+import { PadHint } from '../components/PadIcon';
 import { Head } from '../components/Stage';
 import { Button } from '../components/ui';
 import { play } from '../game/actions';
@@ -165,8 +166,8 @@ export function Reveal() {
         <div class="flex flex-1 flex-col justify-center gap-3 not-wide:gap-2">
           {S.earned
             ? <Button variant="white" size="sm" disabled class="w-full">Chip gutgeschrieben</Button>
-            : <Button variant="ghost" size="sm" class="w-full leading-tight not-wide:px-2! not-wide:text-[13px]!" onClick={() => play('earn')}><i class="inline-block size-5 flex-none rounded-full border-3 border-dotted border-dark bg-lime" aria-hidden="true" />+1: Songname oder Interpret gewusst</Button>}
-          <Button size="lg" class="w-full not-wide:min-h-12! not-wide:text-base!" onClick={() => play('next')}><span class="truncate">{isOver(S) ? 'Zur Siegerehrung' : `Weiter: ${next.name}`}</span></Button>
+            : <Button variant="ghost" size="sm" class="w-full leading-tight not-wide:px-2! not-wide:text-[13px]!" onClick={() => play('earn')}><i class="inline-block size-5 flex-none rounded-full border-3 border-dotted border-dark bg-lime" aria-hidden="true" />+1: Songname oder Interpret gewusst<PadHint press="left" label="Titel gewusst" by="next" /></Button>}
+          <Button size="lg" class="w-full not-wide:min-h-12! not-wide:text-base!" onClick={() => play('next')}><span class="truncate">{isOver(S) ? 'Zur Siegerehrung' : `Weiter: ${next.name}`}</span><PadHint press="accept" label="weiter" by="next" /></Button>
         </div>
       </section>
     </>

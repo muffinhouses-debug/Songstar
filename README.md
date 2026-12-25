@@ -49,7 +49,7 @@ Xbox-, PlayStation-, Switch-Pro- und andere Controller per Kabel oder Bluetooth 
 
 Joy-Cons (Switch 1) gehen nur in Chrome oder Edge auf Mac oder Windows: Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen.
 
-`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu genau einer Person: Controller 1 zu P1, Controller 2 zu P2 und so weiter. Wer keinen hat, spielt mit Maus oder Touch. Controller 1 hat die Leitung: Nur er startet das Spiel und die nächste Runde, schaltet die Musik und deckt im Zieh-Modus die Karten auf. Ist er nicht verbunden, übernimmt der nächste. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu.
+`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu genau einer Person: Controller 1 zu P1, Controller 2 zu P2 und so weiter. Wer keinen hat, spielt mit Maus oder Touch. Controller 1 hat die Leitung: Nur er startet das Spiel und die nächste Runde, schaltet die Musik und deckt im Zieh-Modus die Karten auf. Er bedient auch Menü und Siegerehrung, überspringt nicht abspielbare Songs und schaltet nach dem Aufdecken weiter, wenn die Person am Zug keinen Controller hat. Ist er nicht verbunden, übernimmt der nächste. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu.
 
 „Controller anordnen“ im Setup oder über den Controller-Knopf oben rechts ändert die Reihenfolge, auch mitten im Spiel: Alle drücken nacheinander L oder R, wer zuerst drückt, wird P1. Danach schließt sich das Fenster von selbst. Mit der Maus geht es auch: einen Controller auf einen anderen Platz ziehen oder beide nacheinander anklicken.
 
@@ -59,13 +59,14 @@ Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person sp
 
 | Taste | Wirkung |
 |---|---|
-| Stick oder Steuerkreuz | Lücke, Jahreskiste oder Charakter wählen (auf der Tastatur: Pfeile, Enter) |
-| Rechts | bestätigen, einloggen, weiter |
+| Stick oder Steuerkreuz | Lücke, Jahreskiste oder Charakter wählen (auf der Tastatur: Pfeile, Enter); hoch und runter bei der Charakterwahl: Name aus früheren Spielen; im Menü und bei der Siegerehrung: Knopf wählen |
+| Rechts | bestätigen, einloggen, weiter; bei der Charakterwahl steigt damit ein Controller ohne Spieler ein; Controller 1 setzt damit, wenn alle anderen Controller bereit sind, auch die Personen ohne Controller auf „Bereit“; bei der Siegerehrung gehalten: nochmal spielen |
 | Schultertasten oder oben | Hitster! rufen |
 | Schultertasten | bei der Charakterwahl: die eigene Figur springt hervor |
-| Links | Titel gewusst (+1 Chip), gehalten: Karte holen |
-| Unten | gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen |
-| Plus / Minus, Menü | Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant |
+| Oben, nach dem Aufdecken | Original anhören, wenn ein Abspielmodus an war |
+| Links | Titel gewusst (+1 Chip), gehalten: Karte holen, bei der Charakterwahl: Zufall |
+| Unten | gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen, im Menü: schließen |
+| Plus / Minus, Menü | Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant; gehalten (Controller 1): Menü mit Einstellungen, Spielern, „Controller anordnen“ und Hauptmenü |
 
 Schultertasten sind am Joy-Con SL und SR, hochkant auch L / ZL und R / ZR. Quer gehalten sind L / ZL und R / ZR nicht belegt.
 
@@ -93,6 +94,9 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Charaktere:** Auswahl im Kampfspiel-Stil, tanzender Charakter auf der Bühne, Reaktion auf richtig/falsch, Siegerehrung mit Podest und Konfetti.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
+- **Gespeicherte Spiele:** Jedes Spiel wird nach jedem aufgedeckten Song auf dem Server gespeichert, mit Zeitleisten, Chips und allen Zügen, auch wenn es nicht zu Ende gespielt wird. Ohne Verbindung wartet es im Browser. Die Ergebnisse stehen im Setup unter „Bisherige Spiele“.
+- **Spielernamen und Ergebnisse:** Bei der Charakterwahl lassen sich Namen aus früheren Spielen übernehmen, mit dem Stick (hoch/runter) oder über die Pfeile neben dem Namen. Neue Namen tippt man ein. „Ergebnisse der Spieler“ im Setup zählt pro Name Spiele, Siege und Trefferquote zusammen; Groß- und Kleinschreibung ist egal. In einem Spiel darf jeder Name nur einmal vorkommen.
+- **Alle Lieder oder nur neue:** Vor jedem Spiel, auch vor „Nochmal spielen“, wählbar. „Nur neue“ lässt alle Lieder weg, die in einem gespeicherten Spiel liefen, auch übersprungene. Die offen ausgeteilten Startkarten zählen nicht als gespielt.
 - **Leiser beim Reden:** Nach dem Aufdecken wird die Musik im Spiel leiser, bis der nächste Song kommt. Wie leise, ist einstellbar, von „Gleich laut“ bis „Pause“.
 - **Einstellungen im Spiel:** Siegkarten, Chips, Abspielweg, Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern. Nur die Spielart und die Songauswahl stehen mit dem Spielstart fest.
 - **Spiel fortsetzen:** Nach dem Neuladen oder Schließen des Tabs bietet das Setup das letzte Spiel an und setzt es an derselben Stelle fort, auch im Song. Eigene Musikdateien müssen vorher noch einmal ausgewählt werden.
@@ -115,10 +119,10 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 | `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `reveal`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
 | `src/screens`, `src/components` | Oberfläche. Die Spielbildschirme liegen auf einer Bühne (`GameStage.tsx`, `src/lib/fit.ts`), die auf das Fenster skaliert und nie scrollt; nur das Setup ist eine normale Seite. |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
-| `src/services` | Anmeldung, Playlists und Jahres-Abgleich |
+| `src/services` | Anmeldung, Playlists, Jahres-Abgleich und gespeicherte Spiele |
 | `src/live` | Wechsel auf eine neue Version ohne Neuladen |
 | `src/input` | Joy-Cons über WebHID, andere Controller über die Gamepad-API |
-| `server` | Passwort, Apple-Token, Jahreskorrekturen und MusicBrainz (Hono, SQLite) |
+| `server` | Passwort, Apple-Token, Jahreskorrekturen, gespeicherte Spiele und MusicBrainz (Hono, SQLite) |
 | `src/characters` | Figuren und Tanzanimation |
 | `src/lib` | CSV, Datei-Tags, Speichern im Browser |
 

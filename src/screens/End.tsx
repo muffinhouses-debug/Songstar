@@ -1,10 +1,12 @@
 /* End of the game: award ceremony (podium and ranking) and statistics, as two tabs. */
 import { Avatar, Figure } from '../characters/Figure';
 import { HudButtons } from '../components/GameStage';
+import { PadHint } from '../components/PadIcon';
+import { SongChoice } from '../components/SongChoice';
 import { Timeline } from '../components/Timeline';
 import { Button } from '../components/ui';
 import { newGame, showEndTab, toSetup } from '../game/actions';
-import { ranking } from '../game/rules';
+import { ranking, songPool, songsNeeded } from '../game/rules';
 import { playerStats, rate, type PlayerStats, type Tally } from '../lib/stats';
 import { andList, cardTxt, chipTxt, PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
@@ -93,8 +95,9 @@ function Ceremony() {
             </button>
           ))}
         </div>
+        <SongChoice keepPlayers class="flex-none" />
         <div class="grid flex-none gap-3 not-wide:grid-cols-2 not-wide:gap-2">
-          <Button size="lg" class={END_BUTTON} onClick={() => newGame(true)}>Nochmal genau so spielen</Button>
+          <Button data-first size="lg" class={END_BUTTON} disabled={songPool(S).length < songsNeeded(S, true)} onClick={() => newGame(true)}>Nochmal spielen<PadHint press="accept" label="nochmal spielen" by="master" hold /></Button>
           <Button size="lg" class={END_BUTTON} variant="ghost" onClick={toSetup}>Zurück zum Hauptmenü</Button>
         </div>
       </div>

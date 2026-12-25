@@ -118,7 +118,10 @@ export function resetAudio() {
 export function playMystery(at?: number) {
   const s = card();
   if (s && sourceOf(s)) playId(S.mystery!, undefined, at);
-  else stopAudio();
+  else {
+    S.aerr = false;
+    stopAudio();
+  }
 }
 
 export { curFx, FILES };

@@ -11,6 +11,7 @@ import { launch, watchForUpdates } from './live/update';
 import { ControllerTest } from './screens/ControllerTest';
 import { apple } from './services/apple';
 import { loadConfig } from './services/config';
+import { loadHistory } from './services/history';
 import { spotify } from './services/spotify';
 import { syncYears } from './services/years';
 import { S, emit } from './store';
@@ -55,6 +56,7 @@ launch((signal) => {
     startPlayer(signal);
     startDancing(signal);
     startControllers(signal);
+    void loadHistory(signal);
     apple.start(signal);
     spotify.start(signal);
     if (!boot.begun) {

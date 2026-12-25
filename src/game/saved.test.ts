@@ -31,13 +31,14 @@ async function playing(list = songs) {
 it('goes on at the same place after a reload', async () => {
   const before = await playing();
   before.GAME.slot(before.S, 1);
+  before.S.game = before.gameId();
   before.saveGame(before.S, 42);
 
   const after = await open();
   const game = after.loadGame()!;
   expect(game.at).toBe(42);
   after.restoreGame(after.S, game);
-  for (const k of ['phase', 'players', 'deck', 'cur', 'mystery', 'slot', 'pool'] as const) expect(after.S[k]).toEqual(before.S[k]);
+  for (const k of ['phase', 'players', 'deck', 'cur', 'mystery', 'slot', 'pool', 'game'] as const) expect(after.S[k]).toEqual(before.S[k]);
 });
 
 it('gives the full time to call HITSTER! again', async () => {

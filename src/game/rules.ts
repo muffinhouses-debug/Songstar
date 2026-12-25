@@ -1,5 +1,6 @@
 /* Game rules as plain actions on the state, without any UI or audio.
    Joy-Cons (and anything else that controls the game) send the same actions. */
+import { songKey } from '../lib/songKey';
 import { shuffle } from '../lib/util';
 import type { Deck, PoolSong, State } from '../types';
 
@@ -16,6 +17,16 @@ export function buildPool(decks: Deck[]): PoolSong[] {
     }
   return pool;
 }
+
+/** The songs of the chosen decks that the next game would use. */
+export function songPool(S: State, pick = S.songPick) {
+  const pool = buildPool(S.decks);
+  return pick === 'new' ? pool.filter((s) => !S.played.has(songKey(s))) : pool;
+}
+
+/** How many songs a game needs at least. */
+export const songsNeeded = (S: State, keepPlayers = false) =>
+  S.mode === 'draw' ? 1 : (keepPlayers && S.players.length ? S.players : S.roster).length + 3;
 
 /** How long the others can call HITSTER! after somebody logged in a gap. */
 export const CALL_MS = 10_000;
@@ -34,7 +45,7 @@ function clearTurn(S: State) {
 export function start(S: State, keepPlayers: boolean) {
   S.prep = false;
   S.cardFxFor = null;
-  S.pool = buildPool(S.decks);
+  S.pool = songPool(S);
   S.deck = shuffle(S.pool.map((_, i) => i));
   clearTurn(S);
   S.last = null;
@@ -218,7 +229,9 @@ export const GAME = {
     return { card: true };
   },
 
-  flip(S: State): Result {
+  flip(S: State): Result | null {
+    if (S.flipped || S.mystery === null) return null;
+    S.log?.push({ p: -1, song: S.mystery, how: 'draw', ok: true });
     S.flipped = true;
     return { reveal: true };
   },
@@ -233,7 +246,7 @@ export const GAME = {
 
 export type GameAction = keyof typeof GAME;
 
-export function ranking(S: State) {
+export function ranking(S: Pick<State, 'players'>) {
   const rk = S.players.slice().sort((a, b) => b.cards.length - a.cards.length || b.chips - a.chips);
   let r = 0;
   return rk.map((p, k) => {

@@ -5,7 +5,7 @@ import { padSignal, pads, swapPads } from '../input/pads';
 import { seatCount } from '../input/seats';
 import { PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
-import { MouseIcon, PadIcon } from './PadIcon';
+import { FaceButton, MouseIcon, PadIcon } from './PadIcon';
 import { Button } from './ui';
 
 const DRAG_PX = 8;
@@ -102,7 +102,7 @@ export function ControllerOrder() {
             })}
           </div>
           <div class="mt-5 flex flex-wrap gap-2.5">
-            <Button class="flex-1" onClick={closeOrder}>Fertig</Button>
+            <Button class="flex-1" onClick={closeOrder}>Fertig{pads.length > 0 && <FaceButton press="accept" label="fertig" mono cls="size-6!" />}</Button>
             {pads.some((p) => hasPlace(p.id)) && <Button variant="ghost" onClick={openOrder}>Von vorn</Button>}
           </div>
         </div>

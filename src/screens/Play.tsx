@@ -4,6 +4,7 @@ import { CallTimer } from '../components/CallTimer';
 import { ChipBox, HitsterZone } from '../components/Chips';
 import { Crates } from '../components/Crates';
 import { QrCard, SongControls } from '../components/Mystery';
+import { PadHint } from '../components/PadIcon';
 import { Head, HitsterOverlay } from '../components/Stage';
 import { Turntable } from '../components/Turntable';
 import { Button } from '../components/ui';
@@ -46,7 +47,7 @@ export function Play() {
                 <CallTimer />
               ) : (
                 <>
-                  <Button variant="white" class="tall:w-full not-wide:min-h-11 compact:w-full" disabled={S.slot === null} onClick={() => play('lock')}>Einloggen</Button>
+                  <Button variant="white" class="tall:w-full not-wide:min-h-11 compact:w-full" disabled={S.slot === null} onClick={() => play('lock')}>Einloggen<PadHint press="accept" label="einloggen" by="active" /></Button>
                   <p class="m-0 flex-1 text-sm leading-snug opacity-85 not-wide:hidden">Gleiches Jahr wie die Nachbarkiste zählt als richtig. Controller: Stick wählen, rechts bestätigen; Tastatur: Pfeile und Enter.</p>
                 </>
               )}

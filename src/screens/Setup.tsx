@@ -3,7 +3,9 @@ import { Avatar } from '../characters/Figure';
 import { CHARS, charName, IMAGE_KINDS, workshopImages } from '../characters/chars';
 import { Button, Details, Panel, PlayIcon, Segmented, UploadIcon } from '../components/ui';
 import { importCSVFiles, newGame, openSelect, removeDeck, toggleDeck, update } from '../game/actions';
-import { buildPool } from '../game/rules';
+import { songPool, songsNeeded } from '../game/rules';
+import { History } from '../components/History';
+import { SongChoice } from '../components/SongChoice';
 import { Services } from '../components/Services';
 import { Label, Note, PlaybackSettings, RevealSettings, RuleSettings, SongSettings } from '../components/Settings';
 import { ResumeGame } from '../components/ResumeGame';
@@ -169,13 +171,15 @@ function Workshop() {
 }
 
 function StartButton() {
-  const pool = buildPool(S.decks);
+  const pool = songPool(S);
+  const fewNew = S.songPick === 'new' && songPool(S, 'all').length > pool.length;
   const miss = S.decks.filter((d) => d.on).reduce((x, d) => x + d.songs.filter((s) => !s.y).length, 0);
   const timeline = S.mode === 'timeline';
-  const need = timeline ? S.roster.length + 3 : 1;
+  const need = songsNeeded(S);
   const disabled = pool.length < need;
   const notes: string[] = [];
-  if (disabled)
+  /* SongChoice explains it when only the new songs are too few */
+  if (disabled && !fewNew)
     notes.push(pool.length
       ? `Für ${timeline ? S.roster.length + ' Personen mit Zeitleiste' : 'das Spiel'} braucht ihr mindestens ${need} Songs mit Jahr.`
       : 'Wähl oben Songs oder einen Kartenstapel aus.');
@@ -202,6 +206,8 @@ function GameSettings() {
       <PlaybackSettings />
       <Controllers />
       <RevealSettings />
+      <Label>Welche Lieder?</Label>
+      <SongChoice />
       <StartButton />
     </Panel>
   );
@@ -215,6 +221,7 @@ export function Setup() {
         <p class="mb-4 max-w-[60ch]">Lade deine Musikdateien, wählt eure Charaktere und los. Die Songs laufen gemischt und verdeckt, Jahr, Titel und Interpret siehst du erst beim Aufdecken.</p>
         <ResumeGame />
         <SongSources />
+        <History />
       </div>
       <GameSettings />
     </section>

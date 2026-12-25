@@ -9,7 +9,7 @@ const POOL_KEY = 'songstar-game-pool-v1';
 
 const FIELDS = [
   'phase', 'mode', 'cost', 'target', 'players', 'deck', 'cur', 'mystery', 'slot', 'locked', 'callUntil', 'chal', 'placing', 'cursor', 'peek',
-  'last', 'earned', 'flipped', 'drawn', 'log', 'cardFx', 'cardFxFor', 'tx',
+  'game', 'last', 'earned', 'flipped', 'drawn', 'log', 'cardFx', 'cardFxFor', 'tx',
 ] as const;
 
 export interface SavedGame {
@@ -64,8 +64,12 @@ export function loadGame(): SavedGame | null {
   }
 }
 
+/** Identifies a game in the history. */
+export const gameId = () => ({ id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), start: Date.now() });
+
 export function restoreGame(S: State, saved: SavedGame) {
-  Object.assign(S, saved.state, { pool: saved.pool, prep: false, aerr: false, perr: '', hsAt: 0, hsNew: null, sel: null, msg: '' });
+  /* games stored before there was a history have no id */
+  Object.assign(S, saved.state, { game: saved.state.game ?? gameId(), pool: saved.pool, prep: false, aerr: false, perr: '', hsAt: 0, hsNew: null, sel: null, msg: '' });
   /* the others get their full time again to call HITSTER! */
   if (S.callUntil) S.callUntil = Date.now() + CALL_MS;
 }

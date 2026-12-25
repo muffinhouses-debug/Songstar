@@ -1,6 +1,8 @@
 /* Settings that can also be changed during a game, and the dialog that shows them there. */
 import type { ComponentChildren } from 'preact';
-import { setPlay, setRevealMusic, setSetting, setSound } from '../game/actions';
+import { openOrder } from '../input/order';
+import { padSignal, pads } from '../input/pads';
+import { addPlayer, canAddPlayer, removePlayer, setPlay, setRevealMusic, setSetting, setSound, toSetup } from '../game/actions';
 import { chipTxt } from '../lib/util';
 import { apple } from '../services/apple';
 import { spotify } from '../services/spotify';
@@ -103,13 +105,34 @@ export function RevealSettings() {
 }
 
 const DIALOG_ID = 'settings';
-const dialog = () => document.getElementById(DIALOG_ID) as HTMLDialogElement | null;
-export const openSettings = () => dialog()?.showModal();
-export const settingsOpen = () => !!dialog()?.open;
+export const settingsDialog = () => document.getElementById(DIALOG_ID) as HTMLDialogElement | null;
+export const openSettings = () => settingsDialog()?.showModal();
+export const settingsOpen = () => !!settingsDialog()?.open;
+
+/** Adding and removing players without the mouse. */
+function PlayerSettings() {
+  return (
+    <>
+      <Label>Spieler</Label>
+      <div class="flex flex-wrap gap-1.5">
+        {canAddPlayer() && <Button variant="ghost" size="sm" onClick={() => addPlayer(false)}>+ Spieler</Button>}
+        {S.roster.length > 2 && S.roster.map((r, i) => (
+          <Button key={i} variant="ghost" size="sm" onClick={() => removePlayer(i)}>P{i + 1} {r.name.trim()} entfernen</Button>
+        ))}
+      </div>
+    </>
+  );
+}
 
 /** Lives outside the screens, so it stays open when the game moves on behind it. */
 export function SettingsDialog() {
-  const close = () => dialog()?.close();
+  padSignal.useSubscribe();
+  const close = () => settingsDialog()?.close();
+  /** Closes first, since the next screen or dialog takes over. */
+  const leave = (then: () => void) => () => {
+    close();
+    then();
+  };
   return (
     <dialog
       id={DIALOG_ID} aria-labelledby="settings-title"
@@ -118,12 +141,17 @@ export function SettingsDialog() {
     >
       <div class="p-[clamp(16px,3vw,28px)]">
         <h2 id="settings-title" class="mb-4 text-[28px]">Einstellungen</h2>
+        {S.phase === 'select' && <PlayerSettings />}
         {S.mode === 'timeline' && <RuleSettings />}
         <PlaybackSettings />
         <RevealSettings />
         <SongSettings />
         {playsHere() && <Note>Startstelle{hasLocal() && ' und Abspielmodus'} {hasLocal() ? 'gelten' : 'gilt'} ab dem nächsten Song.</Note>}
         <Button class="mt-6 w-full" onClick={close}>Fertig</Button>
+        <div class="mt-3 flex flex-wrap gap-2 *:flex-1">
+          {pads.length > 0 && <Button variant="ghost" onClick={leave(openOrder)}>Controller anordnen</Button>}
+          <Button variant="ghost" onClick={leave(toSetup)}>Zum Hauptmenü</Button>
+        </div>
       </div>
     </dialog>
   );
