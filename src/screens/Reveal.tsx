@@ -7,10 +7,11 @@ import { decadeBg, TransitionName, TransitionOverlay, transitionClass } from '..
 import { YearCard } from '../components/CardRow';
 import { centerIn, FitSquare } from '../components/GameStage';
 import { PadHint } from '../components/PadIcon';
+import { YearButton } from '../components/YearFix';
 import { Head } from '../components/Stage';
 import { Button } from '../components/ui';
 import { play } from '../game/actions';
-import { isOver, nextPlayer } from '../game/rules';
+import { isOver, nextPlayer, placedOn } from '../game/rules';
 import { coverOf } from '../lib/cover';
 import { andList, PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
@@ -68,8 +69,8 @@ function Placements() {
   const L = S.last!;
   const p = S.players[S.cur];
   const y = S.pool[L.id].y;
-  const cards = p.cards.filter((id) => id !== L.id);
-  const valid = (i: number) => (i === 0 || S.pool[cards[i - 1]].y <= y) && (i === cards.length || y <= S.pool[cards[i]].y);
+  const cards = placedOn(S);
+  const valid = (i: number) => (i === 0 || cards[i - 1].y <= y) && (i === cards.length || y <= cards[i].y);
   const right = Array.from({ length: cards.length + 1 }, (_, i) => i).find(valid)!;
   const anyRight = L.ok || (L.chal || []).some((c) => c.ok);
   return (
@@ -88,7 +89,7 @@ function Placements() {
 
 interface Mark { text: string; ok: boolean; who: string; own?: boolean; color?: string; ghost?: boolean }
 
-function Strip({ cards, marks }: { cards: number[]; marks: (gap: number) => Mark[] }) {
+function Strip({ cards, marks }: { cards: { id: number; y: number }[]; marks: (gap: number) => Mark[] }) {
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => centerIn(strip.current, strip.current?.querySelector('[data-own]')), [S.last?.id]);
   const mark = (m: Mark, k: number) => (
@@ -100,9 +101,9 @@ function Strip({ cards, marks }: { cards: number[]; marks: (gap: number) => Mark
   );
   return (
     <div ref={strip} class="relative flex items-center justify-center-safe gap-1.5 overflow-x-auto [scrollbar-width:none] not-wide:gap-1">
-      {cards.flatMap((id, i) => [
+      {cards.flatMap(({ id, y }, i) => [
         ...marks(i).map(mark),
-        <YearCard key={id} id={id} class="h-[84px] w-[88px] flex-none [&>span:last-child]:line-clamp-2 not-wide:h-10 not-wide:w-14 not-wide:p-1! not-wide:[&>span:last-child]:line-clamp-1" />,
+        <YearCard key={id} id={id} was={y} class="h-[84px] w-[88px] flex-none [&>span:last-child]:line-clamp-2 not-wide:h-10 not-wide:w-14 not-wide:p-1! not-wide:[&>span:last-child]:line-clamp-1" />,
       ])}
       {marks(cards.length).map(mark)}
     </div>
@@ -138,6 +139,7 @@ export function Reveal() {
           </div>
           <div class="flex flex-1 flex-col items-start justify-center gap-2 overflow-hidden not-wide:gap-1">
             <div class="font-display flex-none text-[88px] leading-none tracking-[-.03em] not-wide:text-[44px] compact:text-[38px]">{s.y}</div>
+            <YearButton id={L.id} />
             <p class="m-0 line-clamp-3 flex-none text-2xl leading-tight font-bold wrap-anywhere not-wide:line-clamp-2 not-wide:text-base not-wide:leading-tight" title={s.t}>„{s.t}“</p>
             <p class="m-0 line-clamp-2 flex-none text-xl leading-tight opacity-85 not-wide:line-clamp-1 not-wide:text-sm">von {s.a}</p>
             <div class="mt-1 flex max-h-[68px] flex-wrap gap-1.5 overflow-hidden not-wide:hidden">

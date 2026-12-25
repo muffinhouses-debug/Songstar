@@ -69,7 +69,7 @@ export const gameId = () => ({ id: Date.now().toString(36) + '-' + Math.random()
 
 export function restoreGame(S: State, saved: SavedGame) {
   /* games stored before there was a history have no id */
-  Object.assign(S, { order: [] }, saved.state, { game: saved.state.game ?? gameId(), pool: saved.pool, prep: false, aerr: false, perr: '', hsAt: 0, hsNew: null, sel: null, msg: '' });
+  Object.assign(S, { order: [] }, saved.state, { game: saved.state.game ?? gameId(), pool: saved.pool, prep: false, aerr: false, perr: '', hsAt: 0, hsNew: null, sel: null, yearEdit: null, msg: '' });
   /* the others get their full time again to call HITSTER! */
   if (S.callUntil) S.callUntil = Date.now() + CALL_MS;
 }

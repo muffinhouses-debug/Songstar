@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { State } from '../types';
-import { choosers, command } from './commands';
+import { choosers, command, yearCommand } from './commands';
 import { initGamepads, isJoycon, padName, readGamepad } from './gamepad';
 import { parseColor, parseReport } from './joycon';
 import { listeners, pads } from './pads';
@@ -128,6 +128,16 @@ describe('commands', () => {
       expect(command(S, 0, 'start', true)).toEqual({ kind: 'menu' });
       expect(command(S, 1, 'start', true)).toBeNull();
     }
+  });
+
+  it('lets every controller correct the year of a revealed song', () => {
+    for (const me of [0, 1, 2]) expect(command(game({ phase: 'reveal' }), me, 'south', false)).toEqual({ kind: 'year', player: me });
+    expect(command(game({ phase: 'draw', flipped: true, mystery: 0 }), 1, 'south', false)).toEqual({ kind: 'year', player: 1 });
+    expect(command(game({ phase: 'draw', flipped: false, mystery: 0 }), 1, 'south', false)).toBeNull();
+    expect(yearCommand('down', false)).toEqual({ kind: 'step', by: -10 });
+    expect(yearCommand('shoulder', false)).toEqual({ kind: 'card' });
+    /* holding the button that opened it must not close it */
+    expect(yearCommand('south', true)).toBeNull();
   });
 
   it('lets player 1 go on after the reveal of someone without a controller', () => {
