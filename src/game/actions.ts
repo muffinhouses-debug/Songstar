@@ -1,7 +1,7 @@
 /* Connects the pure rules to sound, music and rendering. The UI calls only these. */
 import { ensureCtx } from '../audio/context';
 import { isRevealed } from '../audio/level';
-import { playMystery, resetAudio, stopAudio, syncLevel } from '../audio/player';
+import { isCurrent, playMystery, position, resetAudio, stopAudio, syncLevel } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
 import { keep } from '../live/keep';
@@ -12,6 +12,7 @@ import { songsFromCSV } from '../lib/csv';
 import { S, emit } from '../store';
 import type { Deck, State } from '../types';
 import { GAME, type GameAction, type Result, start } from './rules';
+import { restoreGame, saveGame, type SavedGame } from './saved';
 
 const toTop = () => window.scrollTo({ top: 0 });
 
@@ -33,11 +34,16 @@ const moved = keep('last-move', () => ({ at: 0 }));
 /** When the game last changed. */
 export const lastMove = () => moved.at;
 
+/** Stores the running game together with the place in the song. */
+const save = () => saveGame(S, (isCurrent() && position()) || undefined);
+
 /** Takes over a game that is already running, after an update. */
 export function startGame(signal: AbortSignal) {
   clearFlags();
   syncCallTimer();
   signal.addEventListener('abort', () => clearTimeout(callTimer));
+  /* the song has played on since the last move */
+  window.addEventListener('pagehide', save, { signal });
 }
 
 /** Applies a settings or screen change and re-renders. */
@@ -49,6 +55,7 @@ export function update(change: () => void) {
   if (S.phase === 'setup') saveSettings(S);
   syncLevel();
   syncCallTimer();
+  save();
   emit();
 }
 
@@ -104,7 +111,20 @@ export function newGame(keepPlayers: boolean) {
   startMusic();
 }
 
+/** Goes on with a stored game, including the song that was playing. */
+export function resumeGame(saved: SavedGame) {
+  activate();
+  update(() => {
+    resetAudio();
+    restoreGame(S, saved);
+  });
+  if (S.phase === 'play' && !S.locked) resultListeners.forEach((f) => f('next', { card: true }));
+  toTop();
+  if (!isRevealed(S) || S.revealMusic > 0) playMystery(saved.at);
+}
+
 export function toSetup() {
+  save();
   update(() => (S.phase = 'setup'));
   toTop();
 }

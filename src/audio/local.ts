@@ -15,6 +15,8 @@ const M = keep('local', () => ({
   auKey: null as string | null,
   auUrl: null as string | null,
   pendStart: false,
+  /** Where to start the song being loaded, if not at the usual place. */
+  startAt: undefined as number | undefined,
   loadTok: 0,
   analyser: null as AnalyserNode | null,
   volume: null as GainNode | null,
@@ -120,7 +122,7 @@ const resume = () => {
   au.play().catch(() => audioSignal.emit());
 };
 
-export async function playId(id: number, fxIn?: Fx) {
+export async function playId(id: number, fxIn?: Fx, at?: number) {
   const s = S.pool[id];
   const f = s?.f ? FILES.get(s.f) : undefined;
   if (!f) {
@@ -165,6 +167,7 @@ export async function playId(id: number, fxIn?: Fx) {
     if (old) URL.revokeObjectURL(old);
     M.auKey = key;
     M.pendStart = true;
+    M.startAt = at;
   }
   setRate(fx);
   resume();
@@ -192,7 +195,7 @@ export function startLocal(signal: AbortSignal) {
   au.addEventListener('loadedmetadata', () => {
     if (!M.pendStart) return;
     M.pendStart = false;
-    const t = startPosition(au.duration || 0);
+    const t = M.startAt ?? startPosition(au.duration || 0);
     if (t) au.currentTime = t;
     audioSignal.emit();
   }, { signal });
