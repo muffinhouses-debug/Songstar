@@ -15,6 +15,8 @@ let auUrl: string | null = null;
 let pendStart = false;
 let loadTok = 0;
 let analyser: AnalyserNode | null = null;
+let volume: GainNode | null = null;
+let level = 1;
 let buf: Uint8Array<ArrayBuffer> | null = null;
 
 /** True when the loaded file belongs to the card that is hidden right now. */
@@ -83,12 +85,23 @@ function ensureGraph() {
     an.fftSize = 1024;
     an.smoothingTimeConstant = 0.5;
     src.connect(an);
-    an.connect(c.destination);
+    /* after the analyser, so the dancer keeps the beat when the music is low */
+    volume = c.createGain();
+    volume.gain.value = level;
+    an.connect(volume);
+    volume.connect(c.destination);
     analyser = an;
     buf = new Uint8Array(an.frequencyBinCount);
   } catch {
     analyser = null;
   }
+}
+
+/** Volume as a share of the normal one: fades down, but is back at once for the next song. */
+export function setLevel(next: number) {
+  if (next === level) return;
+  level = next;
+  if (volume) volume.gain.setTargetAtTime(next, volume.context.currentTime, next < 1 ? 0.15 : 0.02);
 }
 
 /** Low-frequency energy of what is playing, or null if it cannot be measured. */

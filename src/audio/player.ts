@@ -5,6 +5,7 @@ import { S } from '../store';
 import type { Fx, Song } from '../types';
 import { au, curFx, FILES } from './local';
 import * as local from './local';
+import { musicLevel } from './level';
 import { startPosition } from './position';
 import { audioSignal } from './signal';
 
@@ -22,6 +23,8 @@ export interface Engine {
   time(): number;
   duration(): number;
   playing(): boolean;
+  /** Volume as a share of the normal one. */
+  setLevel(level: number): void;
 }
 
 const engines: Record<'spotify' | 'apple', Engine> = { spotify: spotify.engine, apple: apple.engine };
@@ -91,6 +94,13 @@ export function seek(t: number) {
 export function stopAudio() {
   local.pause();
   stream?.pause();
+}
+
+/** Sets the music volume that fits the current screen. */
+export function syncLevel() {
+  const level = musicLevel(S);
+  local.setLevel(level);
+  for (const engine of Object.values(engines)) engine.setLevel(level);
 }
 
 /** Forget the loaded track, for a new game. */

@@ -2,9 +2,10 @@ import { importAudio } from '../audio/import';
 import { Avatar } from '../characters/Figure';
 import { CHARS, charName, IMAGE_KINDS, workshopImages } from '../characters/chars';
 import { Button, Details, Panel, PlayIcon, Segmented, UploadIcon } from '../components/ui';
-import { importCSVFiles, newGame, openSelect, removeDeck, setSound, toggleDeck, update } from '../game/actions';
+import { importCSVFiles, newGame, openSelect, removeDeck, toggleDeck, update } from '../game/actions';
 import { buildPool } from '../game/rules';
 import { Services } from '../components/Services';
+import { Label, Note, RevealSettings, SongSettings } from '../components/Settings';
 import { Controllers } from '../components/Controllers';
 import { spotify } from '../services/spotify';
 import { apple } from '../services/apple';
@@ -14,11 +15,6 @@ import { chipTxt } from '../lib/util';
 import { emit, S } from '../store';
 import type { Song, State } from '../types';
 import { useEffect, useRef } from 'preact/hooks';
-
-const Label = ({ children }: { children: preact.ComponentChildren }) => (
-  <span class="mt-5 mb-2 block text-[17px] font-bold first:mt-0">{children}</span>
-);
-const Note = ({ children }: { children: preact.ComponentChildren }) => <p class="mt-2 text-sm opacity-85">{children}</p>;
 
 const FILE_BOX =
   'relative flex cursor-pointer items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed p-2.5 text-center font-bold hover:bg-white/10 focus-within:bg-white/10';
@@ -188,14 +184,6 @@ function TimelineSettings() {
   );
 }
 
-const FX_NOTES = {
-  normal: 'Die Songs laufen ganz normal.',
-  rev: 'Jeder Song läuft komplett rückwärts. Das Vorbereiten dauert pro Song einen Moment.',
-  up: 'Schneller und höher, wie Mickymaus.',
-  down: 'Langsamer und tiefer, wie in Zeitlupe.',
-  mix: 'Jede Karte bekommt zufällig rückwärts, hoch oder tief.',
-};
-
 function StartButton() {
   const pool = buildPool(S.decks);
   const miss = S.decks.filter((d) => d.on).reduce((x, d) => x + d.songs.filter((s) => !s.y).length, 0);
@@ -225,7 +213,6 @@ const playOptions = (inGame: boolean): [State['play'], string][] => {
 };
 
 function GameSettings() {
-  const hasLocal = S.decks.some((d) => d.on && d.local);
   const hasLink = S.decks.some((d) => d.on && !d.local);
   const inGame = spotify.status.connected || apple.status.connected;
   const app = S.src === 'youtube' ? 'YouTube' : 'Spotify';
@@ -235,19 +222,7 @@ function GameSettings() {
       <Segmented options={[['timeline', 'Zeitleiste & Punkte'], ['draw', 'Nur Karten ziehen']]} value={S.mode} onPick={set('mode')} />
       <Note>{S.mode === 'timeline' ? 'Wie Hitster: Song einordnen, richtige Karten sammeln, wer zuerst die Zielzahl hat, gewinnt.' : 'Karte ziehen, Song abspielen, raten, mit einem Klick Jahr, Titel und Interpret aufdecken. Punkte zählt ihr selbst.'}</Note>
       {S.mode === 'timeline' && <TimelineSettings />}
-      {(hasLocal || (inGame && S.play === 'game')) && (
-        <>
-          <Label>Song startet</Label>
-          <Segmented options={[['0', 'Am Anfang'], ['30', 'Ab 0:30'], ['rand', 'Zufällige Stelle']]} value={S.startAt} onPick={set('startAt')} />
-        </>
-      )}
-      {hasLocal && (
-        <>
-          <Label>Abspielmodus</Label>
-          <Segmented options={[['normal', 'Normal'], ['rev', 'Rückwärts'], ['up', 'Hochgepitcht'], ['down', 'Tiefgepitcht'], ['mix', 'Zufällig gemischt']]} value={S.fx} onPick={set('fx')} />
-          <Note>{FX_NOTES[S.fx]} {S.fx !== 'normal' && 'Nach dem Aufdecken könnt ihr das Original anhören.'}</Note>
-        </>
-      )}
+      <SongSettings />
       {hasLink && (
         <>
           <Label>Abspielen über</Label>
@@ -258,8 +233,7 @@ function GameSettings() {
         </>
       )}
       <Controllers />
-      <Label>Aufdecken mit Übergang</Label>
-      <Segmented options={[[1, 'Mit Sound'], [0, 'Ohne Sound']]} value={S.sfx ? 1 : 0} onPick={(v) => setSound(v === 1)} />
+      <RevealSettings />
       <StartButton />
     </Panel>
   );

@@ -190,13 +190,14 @@ function loadPlaylist(id: string, name?: string) {
 }
 
 /* ===== playback ===== */
+const NORMAL_VOLUME = 0.8;
 function loadSdk() {
   if (player) return;
   const w = window as any;
   w.onSpotifyWebPlaybackSDKReady = () => {
     player = new w.Spotify.Player({
       name: 'Songstar',
-      volume: 0.8,
+      volume: NORMAL_VOLUME,
       getOAuthToken: (cb: (t: string) => void) =>
         accessToken().then(cb, (e: Error) => {
           status.error = e.message;
@@ -342,7 +343,30 @@ async function startTrack(uri: string, position: number) {
   return wanted();
 }
 
+let level = 1;
+/** Volume to go back to; someone may have changed it in the Spotify app. */
+let fullVolume = NORMAL_VOLUME;
+let volumeChange: Promise<unknown> = Promise.resolve();
+
+/** The SDK does not always answer, and the next change must not wait for that forever. */
+const answer = <T>(work: Promise<T>) => Promise.race([work, new Promise<undefined>((done) => setTimeout(done, 1000))]);
+
+/* One change after the other, so the lowered volume is never taken for the normal one. */
+function setLevel(next: number) {
+  if (next === level) return;
+  const before = level;
+  level = next;
+  volumeChange = volumeChange
+    .then(async () => {
+      if (!player) return;
+      if (before === 1) fullVolume = (await answer<number>(player.getVolume())) ?? fullVolume;
+      await answer(player.setVolume(fullVolume * next));
+    })
+    .catch(() => {});
+}
+
 const engine: Engine = {
+  setLevel,
   ready: () => status.connected && status.ready,
   async resolve(song) {
     if (spotifyUri(song)) return;
