@@ -57,18 +57,15 @@ export interface Challenge {
 export interface LastReveal {
   id: number;
   ok: boolean;
-  how: 'guess' | 'buy';
   chal?: Challenge[];
   thief?: number | null;
-  /** Chips paid; the price can change afterwards. */
-  cost?: number;
 }
 
 /** One turn, kept for the statistics and the saved game. Drawing cards has no players, `p` is -1 there. */
 export interface TurnLog {
   p: number;
   song: number;
-  how: 'guess' | 'buy' | 'skip' | 'draw';
+  how: 'guess' | 'skip' | 'draw';
   ok: boolean;
   chal?: { pi: number; ok: boolean }[];
   thief?: number | null;
@@ -83,7 +80,6 @@ export interface Tally {
 export interface PlayerStats {
   turns: number;
   right: number;
-  bought: number;
   skipped: number;
   named: number;
   calls: number;
@@ -149,7 +145,6 @@ export interface State {
   hsAt: number;
   hsNew: number | null;
   chips0: number;
-  cost: number;
   target: number;
   decks: Deck[];
   pool: PoolSong[];

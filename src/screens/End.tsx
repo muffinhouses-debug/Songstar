@@ -126,7 +126,6 @@ function Figures({ st }: { st: PlayerStats }) {
     ['Richtig gelegt', `${st.right} von ${st.turns}`],
     ['Titel gewusst', st.named],
     ['Hitster! gerufen', st.calls ? `${st.calls}, ${st.steals} geschnappt` : 0],
-    ['Karten geholt', st.bought],
     ['Übersprungen', st.skipped],
   ];
   return (

@@ -11,7 +11,7 @@ import { Button } from '../components/ui';
 import { play } from '../game/actions';
 import { isOver } from '../game/rules';
 import { coverOf } from '../lib/cover';
-import { andList, chipTxt, PLAYER_COLORS } from '../lib/util';
+import { andList, PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
 import type { PoolSong } from '../types';
 
@@ -66,8 +66,6 @@ function Placements() {
   const L = S.last!;
   const p = S.players[S.cur];
   const y = S.pool[L.id].y;
-  if (L.how === 'buy')
-    return <Strip cards={p.cards} marks={(i) => (p.cards[i] === L.id ? [{ text: String(y), ok: true, who: p.name }] : [])} skip={L.id} />;
   const cards = p.cards.filter((id) => id !== L.id);
   const valid = (i: number) => (i === 0 || S.pool[cards[i - 1]].y <= y) && (i === cards.length || y <= S.pool[cards[i]].y);
   const right = Array.from({ length: cards.length + 1 }, (_, i) => i).find(valid)!;
@@ -88,7 +86,7 @@ function Placements() {
 
 interface Mark { text: string; ok: boolean; who: string; color?: string; ghost?: boolean }
 
-function Strip({ cards, marks, skip }: { cards: number[]; marks: (gap: number) => Mark[]; skip?: number }) {
+function Strip({ cards, marks }: { cards: number[]; marks: (gap: number) => Mark[] }) {
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => centerIn(strip.current, strip.current?.querySelector('[data-mark]')), [S.last?.id]);
   const mark = (m: Mark, k: number) => (
@@ -102,7 +100,7 @@ function Strip({ cards, marks, skip }: { cards: number[]; marks: (gap: number) =
     <div ref={strip} class="relative flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] not-wide:gap-1">
       {cards.flatMap((id, i) => [
         ...marks(i).map(mark),
-        id === skip ? null : <span key={id} class="flex-none rounded-lg bg-white/16 px-2 py-2 font-display text-lg leading-none not-wide:px-1 not-wide:text-[13px]">{S.pool[id].y}</span>,
+        <span key={id} class="flex-none rounded-lg bg-white/16 px-2 py-2 font-display text-lg leading-none not-wide:px-1 not-wide:text-[13px]">{S.pool[id].y}</span>,
       ])}
       {marks(cards.length).map(mark)}
     </div>
@@ -118,14 +116,14 @@ export function Reveal() {
   const names = andList(chal.map((c) => S.players[c.pi].name));
   const many = chal.length > 1;
   const thief = L.thief != null ? S.players[L.thief] : null;
-  const head = L.how === 'buy' ? 'Eingelöst!' : L.ok ? 'Richtig!' : 'Daneben.';
+  const head = L.ok ? 'Richtig!' : 'Daneben.';
   const hitsterText = !chal.length ? ''
     : L.ok ? `${names} ${many ? 'haben' : 'hat'} Hitster! gerufen und den Chip verloren.`
     : thief ? `HITSTER! ${thief.name} lag richtig und schnappt sich die Karte.`
     : `${names} ${many ? 'haben' : 'hat'} Hitster! gerufen, lag${many ? 'en' : ''} aber auch daneben.`;
 
   const cards = thief ? `${thief.name} hat jetzt ${thief.cards.length} von ${S.target} Karten.`
-    : L.ok ? `${p.name} hat jetzt ${p.cards.length} von ${S.target} Karten${L.how === 'buy' ? ` (für ${chipTxt(L.cost ?? S.cost)} geholt)` : ''}.` : '';
+    : L.ok ? `${p.name} hat jetzt ${p.cards.length} von ${S.target} Karten.` : '';
 
   return (
     <>

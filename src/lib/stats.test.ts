@@ -18,7 +18,7 @@ describe('statistics', () => {
       ],
     } as unknown as State;
     const [a, b] = playerStats(S);
-    expect(a).toMatchObject({ turns: 2, right: 1, bought: 1, named: 1, calls: 0, bestDecade: '80er', bestGenre: 'Pop' });
+    expect(a).toMatchObject({ turns: 2, right: 1, named: 1, calls: 0, bestDecade: '80er', bestGenre: 'Pop' });
     expect(b).toMatchObject({ turns: 1, right: 1, skipped: 1, calls: 1, steals: 1, bestGenre: 'Rock' });
     expect(b.genres.Rock).toEqual({ right: 2, total: 2 });
     expect(rate(a)).toBe(50);

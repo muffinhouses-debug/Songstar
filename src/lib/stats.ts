@@ -27,7 +27,7 @@ export function addTallies(to: Record<string, Tally>, from: Record<string, Tally
 
 export function playerStats(S: State): PlayerStats[] {
   const out: PlayerStats[] = S.players.map(() => ({
-    turns: 0, right: 0, bought: 0, skipped: 0, named: 0, calls: 0, steals: 0, decades: {}, genres: {}, bestDecade: null, bestGenre: null,
+    turns: 0, right: 0, skipped: 0, named: 0, calls: 0, steals: 0, decades: {}, genres: {}, bestDecade: null, bestGenre: null,
   }));
   for (const e of S.log || []) {
     const me = out[e.p];
@@ -37,10 +37,8 @@ export function playerStats(S: State): PlayerStats[] {
       me.skipped++;
       continue;
     }
-    if (e.how === 'buy') {
-      me.bought++;
-      continue;
-    }
+    /* games saved by older versions can also contain bought cards */
+    if (e.how !== 'guess') continue;
     const s = S.pool[e.song];
     me.turns++;
     if (e.ok) me.right++;

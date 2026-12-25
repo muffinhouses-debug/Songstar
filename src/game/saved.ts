@@ -8,7 +8,7 @@ const GAME_KEY = 'songstar-game-v1';
 const POOL_KEY = 'songstar-game-pool-v1';
 
 const FIELDS = [
-  'phase', 'mode', 'cost', 'target', 'players', 'deck', 'cur', 'mystery', 'slot', 'locked', 'callUntil', 'chal', 'placing', 'cursor', 'peek',
+  'phase', 'mode', 'target', 'players', 'deck', 'cur', 'mystery', 'slot', 'locked', 'callUntil', 'chal', 'placing', 'cursor', 'peek',
   'game', 'last', 'earned', 'flipped', 'drawn', 'log', 'cardFx', 'cardFxFor', 'tx',
 ] as const;
 

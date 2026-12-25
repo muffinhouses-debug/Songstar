@@ -64,7 +64,7 @@ Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person sp
 | Schultertasten oder oben | Hitster! rufen |
 | Schultertasten | bei der Charakterwahl: die eigene Figur springt hervor |
 | Oben, nach dem Aufdecken | Original anhören, wenn ein Abspielmodus an war |
-| Links | Titel gewusst (+1 Chip), gehalten: Karte holen, bei der Charakterwahl: Zufall |
+| Links | Titel gewusst (+1 Chip), bei der Charakterwahl: Zufall |
 | Unten | gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen, im Menü: schließen |
 | Plus / Minus, Menü | Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant; gehalten (Controller 1): Menü mit Einstellungen, Spielern, „Controller anordnen“ und Hauptmenü |
 
@@ -92,7 +92,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Verdeckt abspielen:** Die Songs laufen im Spiel, Titel und Interpret erscheinen erst beim Aufdecken.
 - **Abspielmodi:** normal, rückwärts, hochgepitcht, tiefgepitcht oder zufällig gemischt; Start am Anfang, ab 0:30 oder an einer zufälligen Stelle.
 - **Charaktere:** Auswahl im Kampfspiel-Stil, tanzender Charakter auf der Bühne, Reaktion auf richtig/falsch, Siegerehrung mit Podest und Konfetti.
-- **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
+- **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
 - **Gespeicherte Spiele:** Jedes Spiel wird nach jedem aufgedeckten Song auf dem Server gespeichert, mit Zeitleisten, Chips und allen Zügen, auch wenn es nicht zu Ende gespielt wird. Ohne Verbindung wartet es im Browser. Die Ergebnisse stehen im Setup unter „Bisherige Spiele“.
 - **Spielernamen und Ergebnisse:** Bei der Charakterwahl lassen sich Namen aus früheren Spielen übernehmen, mit dem Stick (hoch/runter) oder über die Pfeile neben dem Namen. Neue Namen tippt man ein. „Ergebnisse der Spieler“ im Setup zählt pro Name Spiele, Siege und Trefferquote zusammen; Groß- und Kleinschreibung ist egal. In einem Spiel darf jeder Name nur einmal vorkommen.
@@ -116,7 +116,7 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 
 | Ordner | Inhalt |
 |---|---|
-| `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `reveal`, `buy`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
+| `src/game` | Zustand und Spielregeln. `rules.ts` kennt weder Oberfläche noch Audio; alle Züge sind Aktionen in `GAME` (`slot`, `lock`, `hitster`, `reveal`, `skip`, `earn`, `next`), damit später auch Controller sie auslösen können. |
 | `src/screens`, `src/components` | Oberfläche. Die Spielbildschirme liegen auf einer Bühne (`GameStage.tsx`, `src/lib/fit.ts`), die auf das Fenster skaliert und nie scrollt; nur das Setup ist eine normale Seite. |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
 | `src/services` | Anmeldung, Playlists, Jahres-Abgleich und gespeicherte Spiele |

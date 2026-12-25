@@ -5,7 +5,7 @@ const isText = (x: unknown, max: number): x is string => typeof x === 'string' &
 
 const isTallies = (x: unknown) => !!x && typeof x === 'object' && Object.values(x).every((t) => isInt(t?.right) && isInt(t.total));
 const isStats = (x: GameRecord['stats'][number]) =>
-  [x?.turns, x?.right, x?.bought, x?.skipped, x?.named, x?.calls, x?.steals].every(isInt) && isTallies(x.decades) && isTallies(x.genres);
+  [x?.turns, x?.right, x?.skipped, x?.named, x?.calls, x?.steals].every(isInt) && isTallies(x.decades) && isTallies(x.genres);
 
 /** The game if it is complete enough to be listed again later, otherwise null. */
 export function parseGame(x: unknown): GameRecord | null {

@@ -18,7 +18,7 @@ describe('settings during a game', () => {
     vi.mocked(stopAudio).mockClear();
     vi.stubGlobal('window', { scrollTo: () => {} });
     Object.assign(S, {
-      phase: 'reveal', mode: 'timeline', sfx: false, play: 'game', target: 7, cost: 1, mystery: 0, cur: 0,
+      phase: 'reveal', mode: 'timeline', sfx: false, play: 'game', target: 7, mystery: 0, cur: 0,
       pool: [song(1980), song(1990), song(2000)], deck: [2],
       players: [{ name: 'A', char: 'disco', cards: [0, 1], chips: 2 }, { name: 'B', char: 'dj', cards: [1], chips: 0 }],
     });
@@ -29,19 +29,6 @@ describe('settings during a game', () => {
     expect(S.phase).toBe('reveal');
     play('next');
     expect(S.phase).toBe('end');
-  });
-
-  it('uses the new price for a card and remembers what was paid', () => {
-    S.phase = 'play';
-    S.locked = false;
-    setSetting('cost', 2);
-    vi.useFakeTimers();
-    S.revealMusic = 1;
-    expect(play('buy')).toBe(true);
-    vi.useRealTimers();
-    setSetting('cost', 3);
-    expect(S.players[0].chips).toBe(0);
-    expect(S.last!.cost).toBe(2);
   });
 
   it('stops a streamed song when playing moves out of the game, but not a file', () => {

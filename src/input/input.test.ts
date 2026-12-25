@@ -189,8 +189,8 @@ describe('commands', () => {
   });
 
   it('needs a long press to spend chips', () => {
-    expect(command(game(), 0, 'west', false)).toBeNull();
-    expect(command(game(), 0, 'west', true)).toEqual({ kind: 'play', act: 'buy' });
+    expect(command(game(), 0, 'south', false)).toBeNull();
+    expect(command(game(), 0, 'west', true)).toBeNull();
     expect(command(game(), 0, 'south', true)).toEqual({ kind: 'play', act: 'skip' });
   });
 });

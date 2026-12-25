@@ -165,24 +165,11 @@ export const GAME = {
       const tc = S.players[th.pi].cards;
       tc.splice(insertAt(S, tc, y), 0, song);
     }
-    S.last = { id: song, ok, how: 'guess', chal, thief: th ? th.pi : null };
+    S.last = { id: song, ok, chal, thief: th ? th.pi : null };
     S.log?.push({ p: S.cur, song, how: 'guess', ok, chal: chal.map((x) => ({ pi: x.pi, ok: !!x.ok })), thief: th ? th.pi : null });
     S.earned = false;
     S.phase = 'reveal';
     return { reveal: true, ok, thief: !!th };
-  },
-
-  buy(S: State): Result | null {
-    const p = S.players[S.cur];
-    if (p.chips < S.cost || S.locked) return null;
-    p.chips -= S.cost;
-    const song = S.mystery!;
-    p.cards.splice(insertAt(S, p.cards, S.pool[song].y), 0, song);
-    S.last = { id: song, ok: true, how: 'buy', cost: S.cost };
-    S.log?.push({ p: S.cur, song, how: 'buy', ok: true });
-    S.earned = false;
-    S.phase = 'reveal';
-    return { reveal: true, ok: true };
   },
 
   skip(S: State): Result | null {

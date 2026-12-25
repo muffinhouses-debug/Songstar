@@ -2,7 +2,7 @@
 import { Avatar } from '../characters/Figure';
 import { play } from '../game/actions';
 import { canCall } from '../game/rules';
-import { chipTxt, PLAYER_COLORS } from '../lib/util';
+import { PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
 import { PadHint } from './PadIcon';
 import { Button } from './ui';
@@ -40,8 +40,7 @@ export function ChipBox() {
           <div class="text-sm font-bold opacity-85">{p.chips === 1 ? 'Chip' : 'Chips'}</div>
         </div>
       </div>
-      <div class="grid flex-1 gap-2 not-wide:grid-cols-2">
-        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < S.cost || S.locked} onClick={() => play('buy')}>Karte holen <small>{chipTxt(S.cost)}</small><PadHint press="left" label="Karte holen" by="active" hold class="ml-0! basis-full justify-center text-xs! leading-none [&_svg]:size-4!" /></Button>
+      <div class="grid flex-1">
         <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < 1 || !S.deck.length || S.locked} onClick={() => play('skip')}>Überspringen <small>1 Chip</small><PadHint press="decline" label="überspringen" by="active" hold class="ml-0! basis-full justify-center text-xs! leading-none [&_svg]:size-4!" /></Button>
       </div>
     </div>
