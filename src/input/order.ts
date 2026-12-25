@@ -10,7 +10,7 @@ const CLOSE_MS = 1200;
 /** Ids of the controllers that have pressed, in order; null while closed. */
 let done: string[] | null = null;
 let closing: ReturnType<typeof setTimeout> | undefined;
-export const orderSignal = createSignal();
+export const orderSignal = createSignal('order');
 
 export const orderOpen = () => done !== null;
 /** The player whose turn it is to press, or null once every controller has its place. */

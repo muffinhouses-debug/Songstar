@@ -1,4 +1,5 @@
 /* One interface for everything that can play the hidden card: local files, Spotify, Apple Music. */
+import { keep } from '../live/keep';
 import { apple } from '../services/apple';
 import { spotify, spotifyUri } from '../services/spotify';
 import { S } from '../store';
@@ -41,38 +42,39 @@ export function sourceOf(s: Song): Source | null {
   return null;
 }
 
-let streamId: number | null = null;
-let stream: Engine | null = null;
+/* the service by name: after an update its engine is a different object */
+const M = keep('stream', () => ({ id: null as number | null, source: null as 'spotify' | 'apple' | null }));
+const stream = () => (M.source ? engines[M.source] : null);
 
 const card = () => (S.mystery === null ? undefined : S.pool[S.mystery]);
 
-export const isCurrent = () => local.hasCard() || (!!stream && streamId === S.mystery);
-export const isPlaying = () => (local.hasCard() ? !au.paused : isCurrent() && !!stream?.playing());
-export const position = () => (local.hasCard() ? au.currentTime : isCurrent() ? stream!.time() : 0);
-export const duration = () => (local.hasCard() ? au.duration : isCurrent() ? stream!.duration() : NaN);
+export const isCurrent = () => local.hasCard() || (!!M.source && M.id === S.mystery);
+export const isPlaying = () => (local.hasCard() ? !au.paused : isCurrent() && !!stream()?.playing());
+export const position = () => (local.hasCard() ? au.currentTime : isCurrent() ? stream()!.time() : 0);
+export const duration = () => (local.hasCard() ? au.duration : isCurrent() ? stream()!.duration() : NaN);
 
 export async function playId(id: number, fx?: Fx) {
   const s = S.pool[id];
   const source = s && sourceOf(s);
   S.perr = '';
   if (source === 'file' || !source) {
-    stream?.pause();
-    stream = null;
+    stream()?.pause();
+    M.source = null;
     if (source) await local.playId(id, fx);
     return;
   }
   local.reset();
-  stream?.pause();
-  stream = engines[source];
-  streamId = id;
+  stream()?.pause();
+  M.source = source;
+  M.id = id;
   S.aerr = false;
   try {
-    const engine = stream;
+    const engine = engines[source];
     await engine.resolve(s);
-    if (streamId !== id || stream !== engine) return;
+    if (M.id !== id || M.source !== source) return;
     await engine.play(s, startPosition(s.dur || 0));
   } catch (e) {
-    if (streamId !== id) return;
+    if (M.id !== id) return;
     S.aerr = true;
     S.perr = (e as Error).message;
   }
@@ -81,19 +83,19 @@ export async function playId(id: number, fx?: Fx) {
 
 export function togglePlay() {
   if (local.hasCard()) local.toggle();
-  else if (stream && streamId === S.mystery && !S.aerr) stream.toggle();
+  else if (M.source && M.id === S.mystery && !S.aerr) stream()!.toggle();
   else if (!S.prep && S.mystery !== null) playId(S.mystery);
 }
 
 export function seek(t: number) {
   if (!isCurrent()) return;
   if (local.hasCard()) au.currentTime = t;
-  else stream!.seek(t);
+  else stream()!.seek(t);
 }
 
 export function stopAudio() {
   local.pause();
-  stream?.pause();
+  stream()?.pause();
 }
 
 /** Sets the music volume that fits the current screen. */
@@ -106,9 +108,9 @@ export function syncLevel() {
 /** Forget the loaded track, for a new game. */
 export function resetAudio() {
   local.reset();
-  stream?.pause();
-  stream = null;
-  streamId = null;
+  stream()?.pause();
+  M.source = null;
+  M.id = null;
 }
 
 /** Starts the hidden card if the game can play it itself. */
@@ -120,7 +122,11 @@ export function playMystery() {
 
 export { curFx, FILES };
 
-/* streaming SDKs report no progress of their own */
-setInterval(() => {
-  if (stream?.playing()) audioSignal.emit();
-}, 500);
+export function startPlayer(signal: AbortSignal) {
+  local.startLocal(signal);
+  /* streaming SDKs report no progress of their own */
+  const timer = setInterval(() => {
+    if (stream()?.playing()) audioSignal.emit();
+  }, 500);
+  signal.addEventListener('abort', () => clearInterval(timer));
+}

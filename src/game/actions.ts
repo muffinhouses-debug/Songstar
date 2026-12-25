@@ -4,6 +4,7 @@ import { isRevealed } from '../audio/level';
 import { playMystery, resetAudio, stopAudio, syncLevel } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
+import { keep } from '../live/keep';
 import { saveOwn, saveSettings, withFix } from '../lib/storage';
 import { activate } from '../services/spotify';
 import { syncYears, withKnownYears } from '../services/years';
@@ -28,8 +29,20 @@ function syncCallTimer() {
   if (S.phase === 'play' && S.callUntil) callTimer = setTimeout(() => play('reveal'), S.callUntil - Date.now());
 }
 
+const moved = keep('last-move', () => ({ at: 0 }));
+/** When the game last changed. */
+export const lastMove = () => moved.at;
+
+/** Takes over a game that is already running, after an update. */
+export function startGame(signal: AbortSignal) {
+  clearFlags();
+  syncCallTimer();
+  signal.addEventListener('abort', () => clearTimeout(callTimer));
+}
+
 /** Applies a settings or screen change and re-renders. */
 export function update(change: () => void) {
+  moved.at = Date.now();
   clearFlags();
   change();
   if (S.phase === 'setup' || S.phase === 'end') stopAudio();

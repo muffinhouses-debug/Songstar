@@ -1,4 +1,5 @@
 /* Xbox, PlayStation, Switch Pro and other controllers over the Gamepad API. */
+import { keep } from '../live/keep';
 import type { Pulse } from './haptics';
 import { addPad, feed, padSignal, release, removePad, vibrate, type Button, type Pad, type PadKind, type Report } from './pads';
 
@@ -36,7 +37,7 @@ export function padName(id: string) {
 }
 
 /** Connected controllers by gamepad index; they join with their first button press. */
-const joined = new Map<number, Pad>();
+const joined = keep('gamepads', () => new Map<number, Pad>());
 
 const connected = () => [...navigator.getGamepads()].filter((g): g is Gamepad => !!g?.connected && !isJoycon(g.id));
 
@@ -64,38 +65,37 @@ function join(g: Gamepad, all: Gamepad[]) {
   vibrate(pad, 'here');
 }
 
-let polling = false;
-
-function poll() {
-  const all = connected();
-  polling = all.length > 0;
-  if (!polling) return;
-  if (!document.hidden)
-    for (const g of all) {
-      if (g.mapping !== 'standard') continue;
-      const pad = joined.get(g.index);
-      if (pad) feed(pad, readGamepad(g));
-      else if (g.buttons.some((b) => b.pressed)) join(g, all);
-    }
-  requestAnimationFrame(poll);
-}
-
-export function initGamepads() {
+export function initGamepads(signal?: AbortSignal) {
   if (!('getGamepads' in navigator)) return;
+  let polling = false;
+  const poll = () => {
+    if (signal?.aborted) return;
+    const all = connected();
+    polling = all.length > 0;
+    if (!polling) return;
+    if (!document.hidden)
+      for (const g of all) {
+        if (g.mapping !== 'standard') continue;
+        const pad = joined.get(g.index);
+        if (pad) feed(pad, readGamepad(g));
+        else if (g.buttons.some((b) => b.pressed)) join(g, all);
+      }
+    requestAnimationFrame(poll);
+  };
   const start = () => {
     if (!polling) poll();
     padSignal.emit();
   };
-  window.addEventListener('gamepadconnected', start);
+  window.addEventListener('gamepadconnected', start, { signal });
   window.addEventListener('gamepaddisconnected', (e) => {
     const pad = joined.get(e.gamepad.index);
     joined.delete(e.gamepad.index);
     if (pad) removePad(pad);
     else padSignal.emit();
-  });
+  }, { signal });
   /* a hidden tab gets no updates, so a pushed stick would repeat forever */
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) joined.forEach(release);
-  });
+  }, { signal });
   start();
 }

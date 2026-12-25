@@ -2,6 +2,7 @@
    Tokens stay in this browser. */
 import type { Engine } from '../audio/player';
 import { audioSignal } from '../audio/signal';
+import { keep } from '../live/keep';
 import { S, emit } from '../store';
 import type { Song } from '../types';
 import { addDeck, type Playlist } from './library';
@@ -17,18 +18,37 @@ interface Token {
   until: number;
 }
 
-let clientId = '';
-let token: Token | null = null;
-let player: any = null;
-let deviceId = '';
-let state: { paused: boolean; position: number; duration: number; at: number } | null = null;
+const NORMAL_VOLUME = 0.8;
 
-export const status = { available: false, connected: false, ready: false, busy: false, error: '', playlists: [] as Playlist[] };
+const M = keep('spotify', () => ({
+  clientId: '',
+  token: null as Token | null,
+  refreshing: null as Promise<void> | null,
+  /** The SDK script is on the page, though perhaps still loading. */
+  sdk: false,
+  player: null as any,
+  deviceId: '',
+  state: null as { paused: boolean; position: number; duration: number; at: number } | null,
+  session: null as Session | null,
+  /** The track started last, for going on after a pause. */
+  current: '',
+  /* Counts up with every play and pause, so a retry never starts a song the game has moved on from. */
+  playRequest: 0,
+  pausing: undefined as Promise<unknown> | undefined,
+  level: 1,
+  /** Volume to go back to; someone may have changed it in the Spotify app. */
+  fullVolume: NORMAL_VOLUME,
+  volumeChange: Promise.resolve() as Promise<unknown>,
+}));
+let running: AbortSignal | undefined;
+let watching: ReturnType<typeof setInterval> | undefined;
+
+export const status = keep('spotify-status', () => ({ available: false, connected: false, ready: false, busy: false, error: '', playlists: [] as Playlist[] }));
 
 const redirectUri = () => location.origin + '/callback';
 
 function store(t: Token | null) {
-  token = t;
+  M.token = t;
   status.connected = !!t;
   if (t) localStorage.setItem(TOKEN_KEY, JSON.stringify(t));
   else localStorage.removeItem(TOKEN_KEY);
@@ -50,7 +70,7 @@ async function login() {
   const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
   location.assign(
     'https://accounts.spotify.com/authorize?' +
-      new URLSearchParams({ client_id: clientId, response_type: 'code', redirect_uri: redirectUri(), scope: SCOPES, code_challenge_method: 'S256', code_challenge: challenge }),
+      new URLSearchParams({ client_id: M.clientId, response_type: 'code', redirect_uri: redirectUri(), scope: SCOPES, code_challenge_method: 'S256', code_challenge: challenge }),
   );
 }
 
@@ -78,7 +98,7 @@ class SignInExpired extends Error {}
 async function requestToken(params: Record<string, string>) {
   let res: Response;
   try {
-    const request = () => fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: clientId, ...params }) });
+    const request = () => fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: M.clientId, ...params }) });
     /* a sign-in code works only once */
     res = await (params.grant_type === 'refresh_token' ? retrying(request) : request());
   } catch {
@@ -93,11 +113,11 @@ async function requestToken(params: Record<string, string>) {
 /* Each refresh can replace the refresh token, so tabs take turns and pick up what another tab stored. */
 const refresh = () =>
   navigator.locks.request(TOKEN_KEY, async () => {
-    token = load();
-    status.connected = !!token;
-    if (!token || Date.now() <= token.until) return;
+    M.token = load();
+    status.connected = !!M.token;
+    if (!M.token || Date.now() <= M.token.until) return;
     try {
-      await requestToken({ grant_type: 'refresh_token', refresh_token: token.refresh });
+      await requestToken({ grant_type: 'refresh_token', refresh_token: M.token.refresh });
     } catch (e) {
       /* any other failure is temporary and must not sign the user out */
       if (e instanceof SignInExpired) store(null);
@@ -105,18 +125,16 @@ const refresh = () =>
     }
   });
 
-let refreshing: Promise<void> | null = null;
-
 export async function accessToken() {
-  if (token && Date.now() > token.until) {
-    refreshing ||= refresh().finally(() => {
-      refreshing = null;
+  if (M.token && Date.now() > M.token.until) {
+    M.refreshing ||= refresh().finally(() => {
+      M.refreshing = null;
       emit();
     });
-    await refreshing;
+    await M.refreshing;
   }
-  if (!token) throw new Error('Nicht bei Spotify angemeldet.');
-  return token.access;
+  if (!M.token) throw new Error('Nicht bei Spotify angemeldet.');
+  return M.token.access;
 }
 
 async function api(path: string, init: RequestInit = {}, wanted?: () => boolean) {
@@ -190,12 +208,11 @@ function loadPlaylist(id: string, name?: string) {
 }
 
 /* ===== playback ===== */
-const NORMAL_VOLUME = 0.8;
 function loadSdk() {
-  if (player) return;
+  if (M.player) return;
   const w = window as any;
   w.onSpotifyWebPlaybackSDKReady = () => {
-    player = new w.Spotify.Player({
+    M.player = new w.Spotify.Player({
       name: 'Songstar',
       volume: NORMAL_VOLUME,
       getOAuthToken: (cb: (t: string) => void) =>
@@ -204,45 +221,64 @@ function loadSdk() {
           emit();
         }),
     });
-    player.addListener('ready', (e: { device_id: string }) => {
-      deviceId = e.device_id;
-      status.ready = true;
-      emit();
-    });
-    player.addListener('not_ready', () => {
-      log('not_ready');
-      status.ready = false;
-      emit();
-    });
-    player.addListener('player_state_changed', (s: any) => {
-      log('state', s && { paused: s.paused, loading: s.loading, position: s.position });
-      readState(s);
-    });
-    player.addListener('autoplay_failed', () => {
-      log('autoplay_failed');
-      if (session) fail('Der Browser hat den Ton blockiert. Tippe auf Play.');
-    });
-    clearInterval(watching);
-    watching = setInterval(() => void watch(), 1000);
-    for (const ev of ['initialization_error', 'authentication_error', 'account_error', 'playback_error'])
-      player.addListener(ev, (e: { message: string }) => {
-        log(ev, e.message);
-        status.error = ev === 'account_error' ? 'Zum Abspielen braucht das Konto Spotify Premium.' : e.message;
-        emit();
-      });
-    player.connect();
+    listen();
+    M.player.connect();
   };
+  if (M.sdk) return;
+  M.sdk = true;
   const script = document.createElement('script');
   script.src = 'https://sdk.scdn.co/spotify-player.js';
   document.head.append(script);
 }
 
-const time = () => (state ? state.position + (state.paused ? 0 : (Date.now() - state.at) / 1000) : 0);
+function listen() {
+  const player = M.player;
+  const on = (ev: string, f: (e: any) => void) => {
+    player.addListener(ev, f);
+    running?.addEventListener('abort', () => player.removeListener(ev, f));
+  };
+  on('ready', (e: { device_id: string }) => {
+    M.deviceId = e.device_id;
+    status.ready = true;
+    emit();
+  });
+  on('not_ready', () => {
+    log('not_ready');
+    status.ready = false;
+    emit();
+  });
+  on('player_state_changed', (s) => {
+    log('state', s && { paused: s.paused, loading: s.loading, position: s.position });
+    readState(s);
+  });
+  on('autoplay_failed', () => {
+    log('autoplay_failed');
+    if (M.session) fail('Der Browser hat den Ton blockiert. Tippe auf Play.');
+  });
+  for (const ev of ['initialization_error', 'authentication_error', 'account_error', 'playback_error'])
+    on(ev, (e: { message: string }) => {
+      log(ev, e.message);
+      status.error = ev === 'account_error' ? 'Zum Abspielen braucht das Konto Spotify Premium.' : e.message;
+      emit();
+    });
+  clearInterval(watching);
+  watching = setInterval(() => void watch(), 1000);
+  running?.addEventListener('abort', () => clearInterval(watching));
+}
+
+/** Called by every version; after an update it listens to the player that is already there, or still loading. */
+function start(signal: AbortSignal) {
+  running = signal;
+  if (M.player) listen();
+  else if (M.sdk) loadSdk();
+}
+
+const time = () => (M.state ? M.state.position + (M.state.paused ? 0 : (Date.now() - M.state.at) / 1000) : 0);
 
 const log = (...info: unknown[]) => console.info('[spotify]', ...info);
 
 function readState(s: any) {
-  state = s && { paused: s.paused, position: s.position / 1000, duration: s.duration / 1000, at: Date.now() };
+  M.state = s && { paused: s.paused, position: s.position / 1000, duration: s.duration / 1000, at: Date.now() };
   audioSignal.emit();
 }
 
@@ -264,28 +300,23 @@ const LOADING_MS = 8000;
 const EARLY_MS = 20_000;
 const MAX_TRIES = 3;
 
-let session: Session | null = null;
-/** The track started last, for going on after a pause. */
-let current = '';
-let watching: ReturnType<typeof setInterval> | undefined;
-
 function begin(uri: string, position: number) {
   const now = Date.now();
-  session = { uri, since: now, position, moved: now, tries: 0 };
+  M.session = { uri, since: now, position, moved: now, tries: 0 };
 }
 
 function fail(message: string) {
-  session = null;
+  M.session = null;
   S.aerr = true;
   S.perr = message;
   audioSignal.emit();
 }
 
 async function watch() {
-  const mine = session;
+  const mine = M.session;
   if (!mine) return;
-  const s = await player?.getCurrentState();
-  if (session !== mine) return;
+  const s = await M.player?.getCurrentState();
+  if (M.session !== mine) return;
   const now = Date.now();
   /* the real position, so the progress bar does not run on without sound */
   readState(s ?? null);
@@ -297,7 +328,7 @@ async function watch() {
   if (!s || s.paused) {
     const ended = s && s.position === 0 && mine.position > s.duration - 5000;
     if (ended || now - mine.since > EARLY_MS) {
-      session = null;
+      M.session = null;
       return;
     }
   }
@@ -312,55 +343,46 @@ async function watch() {
   mine.moved = now;
   log('stopped by itself, try', mine.tries, s && { paused: s.paused, loading: s.loading, position: s.position });
   try {
-    if (s?.paused && mine.tries === 1) await player.resume();
+    if (s?.paused && mine.tries === 1) await M.player.resume();
     else await startTrack(mine.uri, mine.position);
   } catch (e) {
     log('restart failed', (e as Error).message);
   }
 }
 
-/* Counts up with every play and pause, so a retry never starts a song the game has moved on from. */
-let playRequest = 0;
-let pausing: Promise<unknown> | undefined;
-
 function pause() {
-  playRequest++;
-  session = null;
-  if (player) pausing = Promise.race([player.pause(), new Promise((done) => setTimeout(done, 1000))]).catch(() => {});
+  M.playRequest++;
+  M.session = null;
+  if (M.player) M.pausing = Promise.race([M.player.pause(), new Promise((done) => setTimeout(done, 1000))]).catch(() => {});
 }
 
 /** Returns false if the game has moved on in the meantime. */
 async function startTrack(uri: string, position: number) {
-  const mine = ++playRequest;
-  const wanted = () => mine === playRequest;
+  const mine = ++M.playRequest;
+  const wanted = () => mine === M.playRequest;
   /* a pause still on its way would stop the new song */
-  await pausing;
+  await M.pausing;
   if (!wanted()) return false;
-  await api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, {
+  await api(`/me/player/play?device_id=${encodeURIComponent(M.deviceId)}`, {
     method: 'PUT',
     body: JSON.stringify({ uris: [uri], position_ms: position }),
   }, wanted);
   return wanted();
 }
 
-let level = 1;
-/** Volume to go back to; someone may have changed it in the Spotify app. */
-let fullVolume = NORMAL_VOLUME;
-let volumeChange: Promise<unknown> = Promise.resolve();
-
 /** The SDK does not always answer, and the next change must not wait for that forever. */
 const answer = <T>(work: Promise<T>) => Promise.race([work, new Promise<undefined>((done) => setTimeout(done, 1000))]);
 
 /* One change after the other, so the lowered volume is never taken for the normal one. */
 function setLevel(next: number) {
-  if (next === level) return;
-  const before = level;
-  level = next;
-  volumeChange = volumeChange
+  if (next === M.level) return;
+  const before = M.level;
+  M.level = next;
+  M.volumeChange = M.volumeChange
     .then(async () => {
-      if (!player) return;
-      if (before === 1) fullVolume = (await answer<number>(player.getVolume())) ?? fullVolume;
-      await answer(player.setVolume(fullVolume * next));
+      if (!M.player) return;
+      if (before === 1) M.fullVolume = (await answer<number>(M.player.getVolume())) ?? M.fullVolume;
+      await answer(M.player.setVolume(M.fullVolume * next));
     })
     .catch(() => {});
 }
@@ -378,25 +400,25 @@ const engine: Engine = {
     song.dur = Math.round(hit.duration_ms / 1000);
   },
   async play(song, start) {
-    state = null;
+    M.state = null;
     activate();
     const uri = spotifyUri(song)!;
     const position = Math.round(start * 1000);
     if (await startTrack(uri, position)) {
-      current = uri;
+      M.current = uri;
       begin(uri, position);
     }
   },
   toggle() {
-    if (state && !state.paused) return pause();
-    if (current) begin(current, Math.round(time() * 1000));
-    void player?.resume();
+    if (M.state && !M.state.paused) return pause();
+    if (M.current) begin(M.current, Math.round(time() * 1000));
+    void M.player?.resume();
   },
   pause,
-  seek: (t) => void player?.seek(Math.round(t * 1000)),
+  seek: (t) => void M.player?.seek(Math.round(t * 1000)),
   time,
-  duration: () => state?.duration ?? NaN,
-  playing: () => !!state && !state.paused,
+  duration: () => M.state?.duration ?? NaN,
+  playing: () => !!M.state && !M.state.paused,
 };
 
 /** Spotify URI of a song, also for CSV imports with a direct track link. */
@@ -407,14 +429,14 @@ export function spotifyUri(s: Song) {
 }
 
 /** Browsers only let audio start after a click, so the game calls this from one. */
-export const activate = () => void player?.activateElement?.();
+export const activate = () => void M.player?.activateElement?.();
 
 async function init(id: string | null) {
   if (!id) return;
-  clientId = id;
+  M.clientId = id;
   status.available = true;
-  token = load();
-  status.connected = !!token;
+  M.token = load();
+  status.connected = !!M.token;
   const back = location.pathname === '/callback';
   const query = new URLSearchParams(location.search);
   if (back) history.replaceState(null, '', '/');
@@ -428,7 +450,7 @@ async function init(id: string | null) {
       void navigator.storage?.persist?.().catch(() => {});
       S.play = 'game';
     } else if (back && query.get('error')) throw new Error('Anmeldung bei Spotify abgebrochen.');
-    if (!token) return;
+    if (!M.token) return;
     loadSdk();
     await fetchPlaylists();
   });
@@ -436,13 +458,13 @@ async function init(id: string | null) {
 
 function logout() {
   clearInterval(watching);
-  session = null;
-  player?.disconnect();
-  player = null;
+  M.session = null;
+  M.player?.disconnect();
+  M.player = null;
   status.ready = false;
   status.playlists = [];
   store(null);
   emit();
 }
 
-export const spotify = { status, engine, init, login, logout, loadPlaylist };
+export const spotify = { status, engine, start, init, login, logout, loadPlaylist };

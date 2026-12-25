@@ -1,11 +1,13 @@
 /* One mutable game state; emit() re-renders the app after it changed. */
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { freshState } from './game/state';
+import { keep } from './live/keep';
 
-export const S = freshState();
+export const S = keep('state', freshState);
 
-export function createSignal() {
-  const subs = new Set<() => void>();
+/** Kept by name, so that work begun before an update still reaches the screen after it. */
+export function createSignal(name: string) {
+  const subs = keep('signal-' + name, () => new Set<() => void>());
   return {
     emit: () => subs.forEach((f) => f()),
     useSubscribe() {
@@ -19,6 +21,6 @@ export function createSignal() {
   };
 }
 
-const store = createSignal();
+const store = createSignal('game');
 export const emit = store.emit;
 export const useStore = store.useSubscribe;

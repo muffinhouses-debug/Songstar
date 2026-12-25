@@ -1,10 +1,11 @@
 /* Compares release years with MusicBrainz: streaming services often give the year of a remaster or compilation. */
 import { songKey } from '../lib/songKey';
+import { keep } from '../live/keep';
 import { loadFix, saveOwn } from '../lib/storage';
 import { S, emit } from '../store';
 import type { Deck, Song } from '../types';
 
-export const yearStatus = { open: 0, error: false };
+export const yearStatus = keep('year-status', () => ({ open: 0, error: false }));
 
 interface Answer {
   key: string;
@@ -55,16 +56,18 @@ async function ask(songs: Song[]): Promise<Answer[]> {
 }
 
 /* playlists are checked on their own, local files and built-in decks only on request */
-const requested = new WeakSet<Deck>();
+const requested = keep('year-requests', () => new WeakSet<Deck>());
 const wanted = (d: Deck) => d.on && ((d.own && !d.local) || requested.has(d));
 
-let current = 0;
-/** The server may still be looking up songs for this tab. */
-let busy = false;
+const M = keep('years', () => ({
+  current: 0,
+  /** The server may still be looking up songs for this tab. */
+  busy: false,
+}));
 
 /** Checks the selected playlists in the background. Call it whenever the selection changed: it replaces the previous run. */
 export async function syncYears() {
-  const run = ++current;
+  const run = ++M.current;
   const gaveUp = new Set<string>();
   let errors = 0;
   yearStatus.error = false;
@@ -73,15 +76,15 @@ export async function syncYears() {
       .filter((s) => s.mb === undefined && s.t.length + s.a.length < 500 && !gaveUp.has(songKey(s)));
     yearStatus.open = open.length;
     emit();
-    if (!open.length && !busy) return;
+    if (!open.length && !M.busy) return;
     const batch = open.slice(0, 1000);
     let results: Answer[];
     try {
-      busy = true;
+      M.busy = true;
       /* an empty list tells the server to stop */
       results = await ask(batch);
     } catch {
-      if (run !== current) return;
+      if (run !== M.current) return;
       if (++errors >= 5) {
         yearStatus.open = 0;
         yearStatus.error = open.length > 0;
@@ -89,10 +92,10 @@ export async function syncYears() {
         return;
       }
       await sleep(errors * 3000);
-      if (run !== current) return;
+      if (run !== M.current) return;
       continue;
     }
-    if (run !== current) return;
+    if (run !== M.current) return;
     errors = 0;
     const fixes = loadFix();
     batch.forEach((s, i) => {
@@ -104,13 +107,13 @@ export async function syncYears() {
         gaveUp.add(songKey(s));
       }
     });
-    busy = results.some((r) => r.pending);
+    M.busy = results.some((r) => r.pending);
     if (results.some((r) => !r.pending)) saveOwn(S.decks);
-    if (busy) {
+    if (M.busy) {
       yearStatus.open = open.filter((s) => s.mb === undefined && !gaveUp.has(songKey(s))).length;
       emit();
       await sleep(3000);
-      if (run !== current) return;
+      if (run !== M.current) return;
     }
   }
 }

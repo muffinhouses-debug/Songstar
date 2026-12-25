@@ -1,5 +1,6 @@
 /* Placeholder figures until real artwork exists. Artwork per character goes in public/chars/<id>/
    (see public/chars/README.md). List the files that exist in "bilder", e.g. bilder: ['pick', 'dance']. */
+import { keep } from '../live/keep';
 import { S } from '../store';
 
 export type ImageKind = 'pick' | 'dance' | 'right' | 'wrong' | 'hitster' | 'win' | 'podium';
@@ -44,7 +45,7 @@ const FALLBACKS: Record<ImageKind, ImageKind[]> = {
 };
 
 /** Pictures loaded in the workshop: this browser only, until the page reloads. */
-export const workshopImages: Record<string, Partial<Record<ImageKind, string>>> = {};
+export const workshopImages = keep('workshop', (): Record<string, Partial<Record<ImageKind, string>>> => ({}));
 
 export const charOf = (id: string) => CHARS.find((c) => c.id === id) || HOST;
 export const charName = (id: string) => S.charNames[id] || charOf(id).name;
