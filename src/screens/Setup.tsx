@@ -5,14 +5,11 @@ import { Button, Details, Panel, PlayIcon, Segmented, UploadIcon } from '../comp
 import { importCSVFiles, newGame, openSelect, removeDeck, toggleDeck, update } from '../game/actions';
 import { buildPool } from '../game/rules';
 import { Services } from '../components/Services';
-import { Label, Note, RevealSettings, SongSettings } from '../components/Settings';
+import { Label, Note, PlaybackSettings, RevealSettings, RuleSettings, SongSettings } from '../components/Settings';
 import { ResumeGame } from '../components/ResumeGame';
 import { Controllers } from '../components/Controllers';
-import { spotify } from '../services/spotify';
-import { apple } from '../services/apple';
 import { recheckYears, yearStatus } from '../services/years';
 import { saveFix } from '../lib/storage';
-import { chipTxt } from '../lib/util';
 import { emit, S } from '../store';
 import type { Song, State } from '../types';
 import { useEffect, useRef } from 'preact/hooks';
@@ -171,20 +168,6 @@ function Workshop() {
   );
 }
 
-function TimelineSettings() {
-  return (
-    <>
-      <Workshop />
-      <Label>Karten zum Sieg</Label>
-      <Segmented options={[5, 7, 10].map((v) => [v, `${v} Karten`])} value={S.target} onPick={set('target')} />
-      <Label>Chips</Label>
-      <Segmented options={[0, 1, 2, 3].map((v) => [v, `${v} am Start`])} value={S.chips0} onPick={set('chips0')} />
-      <Segmented class="mt-1.5" options={[1, 2, 3].map((v) => [v, `Karte für ${chipTxt(v)}`])} value={S.cost} onPick={set('cost')} />
-      <Note>Chips gibt es für richtig genannte Titel und Interpreten. Einlösen: Song überspringen für 1 Chip, die Karte direkt holen (sie landet automatisch an der richtigen Stelle), oder Hitster! rufen für 1 Chip, wenn ihr glaubt, dass jemand falsch liegt.</Note>
-    </>
-  );
-}
-
 function StartButton() {
   const pool = buildPool(S.decks);
   const miss = S.decks.filter((d) => d.on).reduce((x, d) => x + d.songs.filter((s) => !s.y).length, 0);
@@ -208,31 +191,15 @@ function StartButton() {
   );
 }
 
-const playOptions = (inGame: boolean): [State['play'], string][] => {
-  const external: [State['play'], string][] = [['qr', 'QR-Code fürs Handy'], ['pc', 'Direkt am PC']];
-  return inGame ? [['game', 'Im Spiel'], ...external] : external;
-};
-
 function GameSettings() {
-  const hasLink = S.decks.some((d) => d.on && !d.local);
-  const inGame = spotify.status.connected || apple.status.connected;
-  const app = S.src === 'youtube' ? 'YouTube' : 'Spotify';
   return (
     <Panel>
       <Label>Spielart</Label>
       <Segmented options={[['timeline', 'Zeitleiste & Punkte'], ['draw', 'Nur Karten ziehen']]} value={S.mode} onPick={set('mode')} />
       <Note>{S.mode === 'timeline' ? 'Wie Hitster: Song einordnen, richtige Karten sammeln, wer zuerst die Zielzahl hat, gewinnt.' : 'Karte ziehen, Song abspielen, raten, mit einem Klick Jahr, Titel und Interpret aufdecken. Punkte zählt ihr selbst.'}</Note>
-      {S.mode === 'timeline' && <TimelineSettings />}
+      {S.mode === 'timeline' && <><Workshop /><RuleSettings /></>}
       <SongSettings />
-      {hasLink && (
-        <>
-          <Label>Abspielen über</Label>
-          <Segmented options={[['spotify', 'Spotify'], ['youtube', 'YouTube']]} value={S.src} onPick={set('src')} />
-          <Label>Abspielen mit</Label>
-          <Segmented options={playOptions(inGame)} value={!inGame && S.play === 'game' ? 'qr' : S.play} onPick={set('play')} />
-          <Note>{S.play === 'game' && inGame ? 'Die Songs laufen verdeckt direkt hier im Spiel. Wo das nicht geht, erscheint ein QR-Code.' : S.play !== 'pc' ? `Die Karte zeigt einen QR-Code. Mit dem Handy scannen, der Song öffnet sich in ${app}.` : `Ein Klick öffnet den Song in ${app}. Am besten klickt jemand anderes, denn ${app} zeigt den Titel an.`}</Note>
-        </>
-      )}
+      <PlaybackSettings />
       <Controllers />
       <RevealSettings />
       <StartButton />

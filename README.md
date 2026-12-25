@@ -94,7 +94,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
 - **Leiser beim Reden:** Nach dem Aufdecken wird die Musik im Spiel leiser, bis der nächste Song kommt. Wie leise, ist einstellbar, von „Gleich laut“ bis „Pause“.
-- **Einstellungen im Spiel:** Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern.
+- **Einstellungen im Spiel:** Siegkarten, Chips, Abspielweg, Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern. Nur die Spielart und die Songauswahl stehen mit dem Spielstart fest.
 - **Spiel fortsetzen:** Nach dem Neuladen oder Schließen des Tabs bietet das Setup das letzte Spiel an und setzt es an derselben Stelle fort, auch im Song. Eigene Musikdateien müssen vorher noch einmal ausgewählt werden.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
