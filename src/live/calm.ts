@@ -1,6 +1,7 @@
 /* Whether the page can be rebuilt right now without anyone losing what they are doing. */
 import { settingsOpen } from '../components/Settings';
 import { lastMove } from '../game/actions';
+import { orderOpen } from '../input/order';
 import { pads } from '../input/pads';
 import { apple } from '../services/apple';
 import { spotify } from '../services/spotify';
@@ -25,7 +26,7 @@ const typing = () => !!document.activeElement?.matches('input:not([type=range], 
 
 export const isCalm = () =>
   Date.now() - Math.max(touched, lastMove()) > PAUSE_MS
-  && !picking && !typing() && !settingsOpen()
+  && !picking && !typing() && !settingsOpen() && !orderOpen()
   && !pads.some((p) => p.held.size)
   && !spotify.status.busy && !apple.status.busy
   /* a running countdown, a song being prepared, and the award ceremony, which would start over */

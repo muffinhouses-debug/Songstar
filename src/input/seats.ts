@@ -43,6 +43,15 @@ export function claimSeat(id: string) {
 /** Number of seats in play, including those of controllers that dropped out. */
 export const seatCount = () => (session.size ? Math.max(...session.values()) + 1 : 0);
 
+/** Whether a controller seen since the page was loaded has this seat. */
+export const seatTaken = (seat: number) => [...session.values()].includes(seat);
+
+/** Trades two seats; either may be empty or belong to a controller that dropped out. */
+export function swapSeats(a: number, b: number) {
+  for (const [id, seat] of session) if (seat === a || seat === b) session.set(id, seat === a ? b : a);
+  save();
+}
+
 /** Forgets all seats and numbers the given controllers anew. */
 export function resetSeats(ids: string[]) {
   session.clear();

@@ -163,6 +163,15 @@ export function setReady(i: number, on: boolean) {
   sfx(on ? 'ok' : 'tick');
 }
 
+/** The mouse answers for everyone at once, also for players with a controller. */
+export function setAllReady() {
+  update(() => {
+    S.sel!.ready = S.roster.map(() => true);
+    S.sel!.hover = null;
+  });
+  sfx('ok');
+}
+
 /** "Bereit" taken back with a controller: the mouse stays with its player, unless that one is done. */
 export function takeBackReady(i: number) {
   update(() => {
