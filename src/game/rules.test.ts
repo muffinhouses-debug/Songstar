@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PoolSong, State } from '../types';
-import { buildPool, CALL_MS, GAME, ranking, start } from './rules';
+import { buildPool, CALL_MS, GAME, nextPlayer, ranking, start, turnOrder } from './rules';
 
 const song = (y: number): PoolSong => ({ t: 'T' + y, a: 'A', y, u: null, w: [], pl: 'P' });
 
@@ -186,5 +186,44 @@ describe('browsing and the game log', () => {
     const T = game({ log: [] });
     GAME.skip(T);
     expect(T.log!.map((e) => e.how)).toEqual(['skip']);
+  });
+});
+
+describe('turn order', () => {
+  const fresh = (drawOrder: boolean) => {
+    const S = game({ mode: 'timeline', songPick: 'all', chips0: 0, drawOrder, players: [] });
+    S.decks = [{ name: 'D', sub: '', on: true, songs: Array.from({ length: 12 }, (_, i) => song(1980 + i)) }];
+    S.roster = ['A', 'B', 'C', 'D'].map((name) => ({ name, char: name }));
+    start(S, false);
+    return S;
+  };
+
+  it('is as listed and starts at once unless lots are drawn', () => {
+    const S = fresh(false);
+    expect(S.phase).toBe('play');
+    expect(turnOrder(S)).toEqual([0, 1, 2, 3]);
+    expect(S.cur).toBe(0);
+  });
+
+  it('shows the drawn order first, keeps the players in place and follows it round after round', () => {
+    const S = fresh(true);
+    expect(S.phase).toBe('order');
+    expect(S.players.map((p) => p.name)).toEqual(['A', 'B', 'C', 'D']);
+    expect(S.order.slice().sort()).toEqual([0, 1, 2, 3]);
+    S.order = [2, 0, 3, 1];
+    S.cur = 2;
+    expect(GAME.begin(S)).toEqual({ card: true });
+    expect(GAME.begin(S)).toBeNull();
+    const seen = [S.cur];
+    for (let i = 0; i < 4; i++) {
+      GAME.next(S);
+      seen.push(S.cur);
+    }
+    expect(seen).toEqual([2, 0, 3, 1, 2]);
+  });
+
+  it('falls back to the listed order for games stored without one', () => {
+    const S = game({ cur: 1 });
+    expect(nextPlayer(S)).toBe(0);
   });
 });

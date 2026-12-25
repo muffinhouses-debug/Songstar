@@ -35,7 +35,7 @@ function pose(st: Dance, list: Pose[], now: number) {
 }
 
 function musicOn() {
-  if (S.phase === 'select') return true;
+  if (S.phase === 'select' || S.phase === 'order') return true;
   const s = S.mystery === null ? undefined : S.pool[S.mystery];
   if (!s) return false;
   if (sourceOf(s)) return isPlaying();

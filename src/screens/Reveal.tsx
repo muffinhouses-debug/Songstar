@@ -9,7 +9,7 @@ import { PadHint } from '../components/PadIcon';
 import { Head } from '../components/Stage';
 import { Button } from '../components/ui';
 import { play } from '../game/actions';
-import { isOver } from '../game/rules';
+import { isOver, nextPlayer } from '../game/rules';
 import { coverOf } from '../lib/cover';
 import { andList, PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
@@ -111,7 +111,7 @@ export function Reveal() {
   const p = S.players[S.cur];
   const L = S.last!;
   const s = S.pool[L.id];
-  const next = S.players[(S.cur + 1) % S.players.length];
+  const next = S.players[nextPlayer(S)];
   const chal = L.chal || [];
   const names = andList(chal.map((c) => S.players[c.pi].name));
   const many = chal.length > 1;

@@ -84,7 +84,7 @@ export function cues(S: State, act: GameAction, r: Result): Cue[] {
     const best = ranking(S).filter((p) => p.rank === 1);
     S.players.forEach((p, i) => best.some((b) => b.cards === p.cards) && add(i, 'victory', FANFARE_AT));
   } else if (act === 'earn') add(S.cur, 'coin');
-  else if (act === 'next') add(S.cur, 'turn');
+  else if (act === 'next' || act === 'begin') add(S.cur, 'turn');
   else if (act === 'skip') add(S.cur, 'tick');
   return list;
 }

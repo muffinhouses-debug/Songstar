@@ -2,6 +2,7 @@
 import qrcode from 'qrcode-generator';
 import { curFx, sourceOf } from '../audio/player';
 import { Figure } from '../characters/Figure';
+import { nextPlayer } from '../game/rules';
 import { songUrl } from '../lib/links';
 import { FX_LABEL } from '../lib/util';
 import { S } from '../store';
@@ -99,7 +100,7 @@ export const QrCard = () => (
 export function SongControls() {
   const s = S.pool[S.mystery!];
   const player = S.players[S.cur];
-  const dj = S.players[(S.cur + 1) % S.players.length];
+  const dj = S.players[nextPlayer(S)];
   const hint = 'relative m-0 text-sm leading-snug opacity-85 not-wide:text-xs';
   if (sourceOf(s))
     return (

@@ -71,6 +71,8 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
     return button === ACCEPT ? { kind: 'ready', player: me } : null;
   }
 
+  if (S.phase === 'order') return master && button === ACCEPT && !held ? { kind: 'play', act: 'begin' } : null;
+
   if (S.phase === 'end') return master && button === ACCEPT && held ? { kind: 'again' } : null;
 
   if (S.phase === 'draw') {

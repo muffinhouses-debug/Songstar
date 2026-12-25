@@ -37,6 +37,9 @@ export function RuleSettings() {
       <Label>Karten zum Sieg</Label>
       <Segmented options={[5, 7, 10].map((v) => [v, `${v} Karten`])} value={S.target} onPick={(v) => setSetting('target', v)} />
       {full && <Note>So viele Karten hat schon jemand: Das Spiel endet nach diesem Song.</Note>}
+      <Label>Reihenfolge</Label>
+      <Segmented options={[[0, 'Wie aufgestellt'], [1, 'Zufällig auslosen']]} value={S.drawOrder ? 1 : 0} onPick={(v) => setSetting('drawOrder', v === 1)} />
+      <Note>{S.drawOrder ? 'Vor dem ersten Song wird ausgelost, wer wann dran ist.' : 'P1 fängt an, dann geht es der Reihe nach.'}{isRunning() && ' Das gilt ab der nächsten Runde.'}</Note>
       <Label>Chips</Label>
       <Segmented options={[0, 1, 2, 3].map((v) => [v, `${v} am Start`])} value={S.chips0} onPick={(v) => setSetting('chips0', v)} />
       {/* chips are handed out when a game starts */ isRunning() && <Note>Die Chips am Start gelten ab der nächsten Runde.</Note>}
