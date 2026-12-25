@@ -67,7 +67,7 @@ export const FaceButton = ({ press, label, mono, cls = '' }: { press: keyof type
   <svg class={cls} viewBox="0 0 32 32" role="img" aria-label={`${PLACE_NAMES[PLACES[press]]} Taste: ${label}`}>
     {[[16, 6], [26, 16], [16, 26], [6, 16]].map(([x, y], i) => {
       const on = i === PLACES[press];
-      return <circle key={i} cx={x} cy={y} r={on ? 5.8 : 4} fill={on ? mono ? 'currentColor' : (press === 'accept' ? ACCEPT : DECLINE) : 'none'} stroke={on ? 'none' : mono ? 'currentColor' : '#fff'} stroke-width="1.8" />;
+      return <circle key={i} cx={x} cy={y} r={on ? 5.8 : 4} fill={on ? mono ? 'currentColor' : (press === 'decline' ? DECLINE : ACCEPT) : 'none'} stroke={on ? 'none' : mono ? 'currentColor' : '#fff'} stroke-width="1.8" />;
     })}
   </svg>
 );
@@ -90,16 +90,16 @@ export const MouseIcon = ({ cls = '' }: { cls?: string }) => (
 );
 
 /** On a button: which controller button does the same. Only shown if the controller of whoever may press it is connected.
-    Small screens have no room for it. */
-export function PadHint({ press, label, hold, by, class: cls = '' }: { press: keyof typeof PLACES; label: string; hold?: boolean; by: 'active' | 'master' | 'next'; class?: string }) {
+    Small screens have no room for it, except where it is `big`; `colored` is for dark buttons. */
+export function PadHint({ press, label, hold, by, big, colored, class: cls = '' }: { press: keyof typeof PLACES; label: string; hold?: boolean; by: 'active' | 'master' | 'next'; big?: boolean; colored?: boolean; class?: string }) {
   padSignal.useSubscribe();
   if (!pads.length) return null;
   const own = pads.some((p) => p.seat === S.cur);
   if (by === 'active' && !own) return null;
   const master = by === 'master' || !own;
   return (
-    <span class={`ml-1 flex flex-none items-center gap-1.5 text-sm not-wide:hidden ${cls}`}>
-      {master && `P${masterSeat() + 1}`}<FaceButton press={press} label={label} mono cls="size-6! flex-none" />{hold && 'halten'}
+    <span class={`ml-1 flex flex-none items-center gap-1.5 text-sm ${big ? '' : 'not-wide:hidden'} ${cls}`}>
+      {master && `P${masterSeat() + 1}`}<FaceButton press={press} label={label} mono={!colored} cls={`flex-none ${big ? 'size-8! not-wide:size-6!' : 'size-6!'}`} />{hold && 'halten'}
     </span>
   );
 }
