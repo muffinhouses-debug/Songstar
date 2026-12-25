@@ -1,5 +1,7 @@
 /* Which player a controller steers. A seat belongs to the physical controller, so it survives
    dropouts and reloads. */
+import { keep } from '../live/keep';
+
 /* the name dates from when there were only Joy-Cons; kept so seats are not forgotten */
 const KEY = 'songstar-joycon-seats';
 
@@ -13,7 +15,7 @@ export function pickSeat(id: string, remembered: Record<string, number>, taken: 
 }
 
 /** Controllers seen since the page was loaded; their seats stay reserved. */
-const session = new Map<string, number>();
+const session = keep('seats', () => new Map<string, number>());
 
 function load(): Record<string, number> {
   try {

@@ -13,7 +13,7 @@ import { S, useStore } from './store';
 
 const SCREENS = { setup: Setup, select: Select, play: Play, reveal: Reveal, draw: Draw, end: End };
 
-document.addEventListener('keydown', (e) => {
+export const startKeys = (signal: AbortSignal) => document.addEventListener('keydown', (e) => {
   if (settingsOpen()) return;
   if (e.key === 'Escape' && S.phase === 'select') update(() => (S.phase = 'setup'));
   /* arrows and Enter browse the record crates like a controller stick */
@@ -30,7 +30,7 @@ document.addEventListener('keydown', (e) => {
     } else if (S.slot !== null) play('lock');
     e.preventDefault();
   }
-});
+}, { signal });
 
 export function App() {
   useStore();

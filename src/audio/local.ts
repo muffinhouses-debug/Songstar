@@ -1,26 +1,29 @@
 /* Local audio: files stay in memory, playback in a hidden <audio>, no title shown anywhere. */
+import { keep } from '../live/keep';
 import { S } from '../store';
 import type { Fx } from '../types';
 import { currentCtx, ensureCtx } from './context';
 import { startPosition } from './position';
 import { audioSignal } from './signal';
 
-export const FILES = new Map<string, File>();
-export const au = new Audio();
+export const FILES = keep('files', () => new Map<string, File>());
+export const au = keep('audio', () => new Audio());
 au.preload = 'auto';
 
-let auId: number | null = null;
-let auKey: string | null = null;
-let auUrl: string | null = null;
-let pendStart = false;
-let loadTok = 0;
-let analyser: AnalyserNode | null = null;
-let volume: GainNode | null = null;
-let level = 1;
-let buf: Uint8Array<ArrayBuffer> | null = null;
+const M = keep('local', () => ({
+  auId: null as number | null,
+  auKey: null as string | null,
+  auUrl: null as string | null,
+  pendStart: false,
+  loadTok: 0,
+  analyser: null as AnalyserNode | null,
+  volume: null as GainNode | null,
+  level: 1,
+  buf: null as Uint8Array<ArrayBuffer> | null,
+}));
 
 /** True when the loaded file belongs to the card that is hidden right now. */
-export const hasCard = () => auId !== null && auId === S.mystery && !!auKey;
+export const hasCard = () => M.auId !== null && M.auId === S.mystery && !!M.auKey;
 
 export function curFx(): Fx {
   if (S.cardFxFor !== S.mystery) {
@@ -78,7 +81,7 @@ async function reversedUrl(f: File) {
 
 function ensureGraph() {
   const c = ensureCtx();
-  if (!c || analyser) return;
+  if (!c || M.analyser) return;
   try {
     const src = c.createMediaElementSource(au);
     const an = c.createAnalyser();
@@ -86,30 +89,30 @@ function ensureGraph() {
     an.smoothingTimeConstant = 0.5;
     src.connect(an);
     /* after the analyser, so the dancer keeps the beat when the music is low */
-    volume = c.createGain();
-    volume.gain.value = level;
-    an.connect(volume);
-    volume.connect(c.destination);
-    analyser = an;
-    buf = new Uint8Array(an.frequencyBinCount);
+    M.volume = c.createGain();
+    M.volume.gain.value = M.level;
+    an.connect(M.volume);
+    M.volume.connect(c.destination);
+    M.analyser = an;
+    M.buf = new Uint8Array(an.frequencyBinCount);
   } catch {
-    analyser = null;
+    M.analyser = null;
   }
 }
 
 /** Volume as a share of the normal one: fades down, but is back at once for the next song. */
 export function setLevel(next: number) {
-  if (next === level) return;
-  level = next;
-  if (volume) volume.gain.setTargetAtTime(next, volume.context.currentTime, next < 1 ? 0.15 : 0.02);
+  if (next === M.level) return;
+  M.level = next;
+  if (M.volume) M.volume.gain.setTargetAtTime(next, M.volume.context.currentTime, next < 1 ? 0.15 : 0.02);
 }
 
 /** Low-frequency energy of what is playing, or null if it cannot be measured. */
 export function bassLevel(): number | null {
-  if (!analyser || !buf || currentCtx()?.state !== 'running') return null;
-  analyser.getByteFrequencyData(buf);
+  if (!M.analyser || !M.buf || currentCtx()?.state !== 'running') return null;
+  M.analyser.getByteFrequencyData(M.buf);
   let e = 0;
-  for (let i = 1; i < 6; i++) e += buf[i];
+  for (let i = 1; i < 6; i++) e += M.buf[i];
   return e / 5;
 }
 
@@ -130,11 +133,11 @@ export async function playId(id: number, fxIn?: Fx) {
   ensureGraph();
   if ('mediaSession' in navigator)
     navigator.mediaSession.metadata = new MediaMetadata({ title: 'Verdeckter Song', artist: 'Hitster' });
-  if (auKey !== key) {
+  if (M.auKey !== key) {
     au.pause();
-    const tok = ++loadTok;
-    auId = id;
-    auKey = null;
+    const tok = ++M.loadTok;
+    M.auId = id;
+    M.auKey = null;
     S.aerr = false;
     let u: string | null = null;
     if (fx === 'rev') {
@@ -146,7 +149,7 @@ export async function playId(id: number, fxIn?: Fx) {
         u = null;
       }
       S.prep = false;
-      if (tok !== loadTok) {
+      if (tok !== M.loadTok) {
         if (u) URL.revokeObjectURL(u);
         return;
       }
@@ -156,12 +159,12 @@ export async function playId(id: number, fxIn?: Fx) {
         return;
       }
     } else u = URL.createObjectURL(f);
-    const old = auUrl;
-    auUrl = u;
+    const old = M.auUrl;
+    M.auUrl = u;
     au.src = u;
     if (old) URL.revokeObjectURL(old);
-    auKey = key;
-    pendStart = true;
+    M.auKey = key;
+    M.pendStart = true;
   }
   setRate(fx);
   resume();
@@ -180,22 +183,24 @@ export const pause = () => au.pause();
 /** Forget the loaded track, for a new game. */
 export function reset() {
   au.pause();
-  auId = null;
-  auKey = null;
-  loadTok++;
+  M.auId = null;
+  M.auKey = null;
+  M.loadTok++;
 }
 
-au.addEventListener('loadedmetadata', () => {
-  if (!pendStart) return;
-  pendStart = false;
-  const t = startPosition(au.duration || 0);
-  if (t) au.currentTime = t;
-  audioSignal.emit();
-});
-au.addEventListener('error', () => {
-  if (au.error && au.src === auUrl) {
-    S.aerr = true;
+export function startLocal(signal: AbortSignal) {
+  au.addEventListener('loadedmetadata', () => {
+    if (!M.pendStart) return;
+    M.pendStart = false;
+    const t = startPosition(au.duration || 0);
+    if (t) au.currentTime = t;
     audioSignal.emit();
-  }
-});
-for (const ev of ['play', 'pause', 'timeupdate', 'ended', 'durationchange']) au.addEventListener(ev, audioSignal.emit);
+  }, { signal });
+  au.addEventListener('error', () => {
+    if (au.error && au.src === M.auUrl) {
+      S.aerr = true;
+      audioSignal.emit();
+    }
+  }, { signal });
+  for (const ev of ['play', 'pause', 'timeupdate', 'ended', 'durationchange']) au.addEventListener(ev, audioSignal.emit, { signal });
+}

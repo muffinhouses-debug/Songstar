@@ -1,4 +1,5 @@
 /* All connected controllers, whatever they are: presses, long presses, stick steps and seats. */
+import { keep } from '../live/keep';
 import { createSignal } from '../store';
 import { PATTERNS, type Feel, type Pulse } from './haptics';
 import { claimSeat, resetSeats } from './seats';
@@ -51,12 +52,12 @@ export interface Pad {
   repeat?: ReturnType<typeof setInterval>;
 }
 
-export const pads: Pad[] = [];
+export const pads = keep('pads', (): Pad[] => []);
 /** Controller 1 runs the shared actions; while it is not connected, the next one stands in. */
 export const masterSeat = () => Math.min(...pads.map((p) => p.seat));
-export const padSignal = createSignal();
+export const padSignal = createSignal('pads');
 type Listener = (seat: number, button: Button, held: boolean) => void;
-export const listeners = new Set<Listener>();
+export const listeners = keep('pad-listeners', () => new Set<Listener>());
 
 const HOLD_MS = 700;
 const REPEAT_MS = 350;

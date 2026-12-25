@@ -18,6 +18,16 @@ npm run build && npm start
 
 Das `Dockerfile` baut alles in einen Container auf Port 3000. Unter `/data` liegt die SQLite-Datenbank, dafür braucht es ein dauerhaftes Volume. Die Variablen stehen in [`.env.example`](.env.example). Ohne `APP_PASSWORD` startet der Server im Betrieb nicht; Spotify und Apple Music erscheinen erst, wenn ihre Werte gesetzt sind.
 
+### Updates ohne Neuladen
+
+Offene Seiten sehen alle 15 Sekunden nach, ob eine neue Version online ist, laden sie im Hintergrund und wechseln, sobald drei Sekunden niemand etwas tut. Musik, Spielstand, eigene Dateien, Anmeldungen und Controller laufen weiter. Während des Hitster!-Countdowns, bei offenen Einstellungen, beim Tippen und bei der Siegerehrung wartet der Wechsel. Startet die neue Version nicht, läuft die alte weiter.
+
+Beim Entwickeln gilt dafür:
+
+- Was einen Wechsel überleben soll, liegt in `keep(name, …)` (`src/live/keep.ts`), nicht in einer Variablen im Modul.
+- Listener und Timer, die beim Start entstehen, enden mit dem `signal` aus `src/main.tsx`.
+- Neue Felder in übernommenen Daten bekommen ihren Startwert von selbst. Ändert sich die Bedeutung oder Form vorhandener Felder, `FORMAT` in `keep.ts` erhöhen: Offene Seiten bleiben dann bis zum Neuladen auf ihrer Version.
+
 ### Spotify einrichten
 
 1. Im [Developer-Dashboard](https://developer.spotify.com/dashboard) eine App anlegen, mit „Web API“ und „Web Playback SDK“.
@@ -101,6 +111,7 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 | `src/screens`, `src/components` | Oberfläche. Die Spielbildschirme liegen auf einer Bühne (`GameStage.tsx`, `src/lib/fit.ts`), die auf das Fenster skaliert und nie scrollt; nur das Setup ist eine normale Seite. |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
 | `src/services` | Anmeldung, Playlists und Jahres-Abgleich |
+| `src/live` | Wechsel auf eine neue Version ohne Neuladen |
 | `src/input` | Joy-Cons über WebHID, andere Controller über die Gamepad-API |
 | `server` | Passwort, Apple-Token, Jahreskorrekturen und MusicBrainz (Hono, SQLite) |
 | `src/characters` | Figuren und Tanzanimation |

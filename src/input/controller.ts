@@ -53,21 +53,21 @@ export function run(c: Command) {
   }
 }
 
-export function initControllers() {
-  initGamepads();
-  void initJoycons();
+export function initControllers(signal: AbortSignal) {
+  initGamepads(signal);
+  void initJoycons(signal);
 }
 
-export function startControllers() {
-  listeners.add((seat, button, held) => {
+export function startControllers(signal: AbortSignal) {
+  const onButton: Parameters<typeof listeners.add>[0] = (seat, button, held) => {
     const c = command(S, seat, button, held, seat === masterSeat());
     if (c?.kind === 'play') {
       /* a long press to spend chips without having enough */
       if (!play(c.act, c.i)) rumble(seat, 'nope');
     } else if (c) run(c);
     else if (S.phase === 'play' && !held && isCall(button) && S.players[seat]) rumble(seat, 'nope');
-  });
-  resultListeners.add((act, r) => {
+  };
+  const onResult: Parameters<typeof resultListeners.add>[0] = (act, r) => {
     if (!pads.length) return;
     const { phase, callUntil, last } = S;
     for (const { player, feel, at, pitch } of cues(S, act, r)) {
@@ -75,6 +75,12 @@ export function startControllers() {
       /* dropped if the game has moved on by then */
       else setTimeout(() => S.phase === phase && S.callUntil === callUntil && S.last === last && rumble(player, feel, pitch), at);
     }
+  };
+  listeners.add(onButton);
+  resultListeners.add(onResult);
+  signal.addEventListener('abort', () => {
+    listeners.delete(onButton);
+    resultListeners.delete(onResult);
   });
-  initControllers();
+  initControllers(signal);
 }

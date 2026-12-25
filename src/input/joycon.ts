@@ -1,5 +1,6 @@
 /* Joy-Con (Switch 1) over WebHID, so left and right stay two separate controllers.
    Protocol: https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering */
+import { keep } from '../live/keep';
 import type { Pulse } from './haptics';
 import { addPad, feed, removePad, padSignal, release, vibrate, type Button, type Pad, type Report, type Side } from './pads';
 
@@ -147,11 +148,11 @@ function readId(device: any) {
   });
 }
 
-const adding = new Set<any>();
-const joined = new Map<any, { pad: Pad; onReport: (e: any) => void }>();
+const adding = keep('joycons-adding', () => new Set<any>());
+const joined = keep('joycons', () => new Map<any, { pad: Pad; onReport: (e: any) => void }>());
 /** Joy-Cons that send full reports, the only ones with usable buttons and sticks. */
-const full = new Set<any>();
-const waking = new Set<any>();
+const full = keep('joycons-full', () => new Set<any>());
+const waking = keep('joycons-waking', () => new Set<any>());
 
 /** Switches to full reports. Just after connecting the command is often lost, so it repeats until they arrive. */
 async function wake(device: any, pad: Pad) {
@@ -178,6 +179,26 @@ async function readColor(device: any, pad: Pad) {
   }
 }
 
+/** Takes the reports of a Joy-Con, also from the version that did so before an update. */
+function listen(device: any, pad: Pad) {
+  const before = joined.get(device);
+  if (before) device.removeEventListener('inputreport', before.onReport);
+  const onReport = (e: any) => {
+    /* a simple report means it is not, or no longer, in the full mode */
+    if (e.reportId === 0x3f) return void wake(device, pad);
+    if (e.reportId === 0x30) {
+      full.add(device);
+      return feed(pad, parseReport(e.data, pad.driver.side!, !!pad.upright));
+    }
+    const color = e.reportId === 0x21 && parseColor(e.data);
+    if (!color || color === pad.color) return;
+    pad.color = color;
+    padSignal.emit();
+  };
+  joined.set(device, { pad, onReport });
+  device.addEventListener('inputreport', onReport);
+}
+
 async function add(device: any) {
   const side = SIDES[device.productId];
   if (device.vendorId !== VENDOR || !side || adding.has(device) || joined.has(device)) return;
@@ -193,20 +214,7 @@ async function add(device: any) {
       light: (seat) => void send(device, 0x30, [1 << (seat % 4)]),
     });
     pad.upright = grips()[pad.id] ?? true;
-    const onReport = (e: any) => {
-      /* a simple report means it is not, or no longer, in the full mode */
-      if (e.reportId === 0x3f) return void wake(device, pad);
-      if (e.reportId === 0x30) {
-        full.add(device);
-        return feed(pad, parseReport(e.data, side, !!pad.upright));
-      }
-      const color = e.reportId === 0x21 && parseColor(e.data);
-      if (!color || color === pad.color) return;
-      pad.color = color;
-      padSignal.emit();
-    };
-    joined.set(device, { pad, onReport });
-    device.addEventListener('inputreport', onReport);
+    listen(device, pad);
     void wake(device, pad);
   } finally {
     adding.delete(device);
@@ -229,10 +237,11 @@ export async function connect() {
 }
 
 /** Reattaches controllers this site was allowed to use before. */
-export async function initJoycons() {
+export async function initJoycons(signal: AbortSignal) {
   if (!supported()) return;
   const hid = (navigator as any).hid;
-  hid.addEventListener('connect', (e: any) => add(e.device).catch(() => {}));
-  hid.addEventListener('disconnect', (e: any) => remove(e.device));
+  hid.addEventListener('connect', (e: any) => add(e.device).catch(() => {}), { signal });
+  hid.addEventListener('disconnect', (e: any) => remove(e.device), { signal });
+  joined.forEach(({ pad }, device) => listen(device, pad));
   for (const d of await hid.getDevices()) await add(d).catch(() => {});
 }

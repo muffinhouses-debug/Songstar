@@ -64,7 +64,6 @@ function geom(st: Dance) {
 const keyOf = (s: SVGElement) => (s.dataset.mode || 'dance') + ' ' + (s.dataset.solo ?? '');
 
 function frame(now: number) {
-  requestAnimationFrame(frame);
   const on = musicOn();
   document.querySelectorAll('.cfig[data-mode=dance]').forEach((x) => x.classList.toggle('on', on));
   const ds = document.querySelectorAll<SVGElement>('svg.dancer');
@@ -129,4 +128,11 @@ function frame(now: number) {
   });
 }
 
-export const startDancing = () => requestAnimationFrame(frame);
+export function startDancing(signal: AbortSignal) {
+  const loop = (now: number) => {
+    if (signal.aborted) return;
+    requestAnimationFrame(loop);
+    frame(now);
+  };
+  requestAnimationFrame(loop);
+}

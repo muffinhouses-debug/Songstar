@@ -1,8 +1,13 @@
 import { render } from 'preact';
-import { App } from './app';
+import { App, startKeys } from './app';
+import { startPlayer } from './audio/player';
 import { startDancing } from './characters/dancer';
+import { startGame } from './game/actions';
 import { initControllers, startControllers } from './input/controller';
 import { mergeFixes, withFix } from './lib/storage';
+import { isCalm, watchInput } from './live/calm';
+import { keep } from './live/keep';
+import { launch, watchForUpdates } from './live/update';
 import { ControllerTest } from './screens/ControllerTest';
 import { apple } from './services/apple';
 import { loadConfig } from './services/config';
@@ -12,6 +17,7 @@ import { S, emit } from './store';
 import './styles/app.css';
 
 const root = document.getElementById('app')!;
+const boot = keep('boot', () => ({ begun: false, done: false }));
 
 async function connectServices() {
   /* corrections made on other devices */
@@ -25,19 +31,41 @@ async function connectServices() {
   } catch {
     /* no backend */
   }
-  /* continue a check that a reload interrupted */
-  void syncYears();
   const config = await loadConfig();
-  void apple.init(config.apple);
-  await spotify.init(config.spotifyClientId);
+  await Promise.allSettled([apple.init(config.apple), spotify.init(config.spotifyClientId)]);
 }
 
-if (['/controller', '/joycon'].includes(location.pathname)) {
-  render(<ControllerTest />, root);
-  initControllers();
-} else {
-  render(<App />, root);
-  startDancing();
-  startControllers();
-  void connectServices();
-}
+launch((signal) => {
+  /* every version draws into an element of its own, as each brings its own copy of Preact */
+  const mount = document.createElement('div');
+  signal.addEventListener('abort', () => {
+    render(null, mount);
+    mount.remove();
+  });
+  const scroll = window.scrollY;
+  root.append(mount);
+
+  if (['/controller', '/joycon'].includes(location.pathname)) {
+    render(<ControllerTest />, mount);
+    initControllers(signal);
+    boot.done = true;
+  } else {
+    startGame(signal);
+    render(<App />, mount);
+    startKeys(signal);
+    startPlayer(signal);
+    startDancing(signal);
+    startControllers(signal);
+    apple.start(signal);
+    spotify.start(signal);
+    if (!boot.begun) {
+      boot.begun = true;
+      void connectServices().finally(() => (boot.done = true));
+    }
+    /* goes on with a check that a reload or an update interrupted */
+    void syncYears();
+  }
+  window.scrollTo({ top: scroll });
+  watchInput(signal);
+  watchForUpdates(signal, () => boot.done && isCalm());
+});
