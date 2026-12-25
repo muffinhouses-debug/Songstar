@@ -71,7 +71,7 @@ function Placeholder({ c, mode, cls, solo }: { c: Character; mode: Mood; cls: st
 }
 
 const KIND_FOR_MOOD: Record<Mood, ImageKind> = {
-  idle: 'pick', dance: 'dance', win: 'win', clap: 'podium', cheer: 'right', sad: 'wrong', pose: 'hitster',
+  idle: 'pick', dance: 'dance', turn: 'dance', win: 'win', clap: 'podium', cheer: 'right', sad: 'wrong', pose: 'hitster',
 };
 
 /** A character in one mood, as artwork if there is some, otherwise as a placeholder figure.

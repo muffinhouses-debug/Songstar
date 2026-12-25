@@ -63,11 +63,22 @@ function geom(st: Dance) {
 /** Figures with the same key move alike; `solo` gives a figure its own moves on the same beat. */
 const keyOf = (s: SVGElement) => (s.dataset.mode || 'dance') + ' ' + (s.dataset.solo ?? '');
 
+/** Whether the bass hits right now; null if the music cannot be heard here, then the figures dance to a fixed beat. */
+function bassHit(on: boolean): boolean | null {
+  const s = on && S.mystery !== null ? S.pool[S.mystery] : undefined;
+  const e = s?.f ? bassLevel() : null;
+  if (e === null) return null;
+  history.push(e);
+  if (history.length > 45) history.shift();
+  return e > (history.reduce((a, b) => a + b, 0) / history.length) * 1.18 && e > 50;
+}
+
 function frame(now: number) {
   const on = musicOn();
   document.querySelectorAll('.cfig[data-mode=dance]').forEach((x) => x.classList.toggle('on', on));
   const ds = document.querySelectorAll<SVGElement>('svg.dancer');
   if (!ds.length) return;
+  const hit = bassHit(on);
   const keys = new Set<string>();
   ds.forEach((s) => keys.add(keyOf(s)));
   const g: Record<string, ReturnType<typeof geom>> = {};
@@ -75,16 +86,9 @@ function frame(now: number) {
     const m = key.split(' ')[0];
     const st = stateOf(key);
     let live = false;
-    if (m === 'dance' && on) {
+    if (m === 'turn' || (m === 'dance' && on)) {
       live = true;
-      const s = S.mystery === null ? undefined : S.pool[S.mystery];
-      const e = s?.f ? bassLevel() : null;
-      if (e !== null) {
-        history.push(e);
-        if (history.length > 45) history.shift();
-        const avg = history.reduce((a, b) => a + b, 0) / history.length;
-        if ((e > avg * 1.18 && e > 50 && now - st.last > 260) || now - st.last > 1100) pose(st, POSES, now);
-      } else if (now - st.last > 500) pose(st, POSES, now);
+      if (now - st.last > (hit === null ? 500 : hit ? 260 : 1100)) pose(st, POSES, now);
     } else if (m === 'win' || m === 'cheer') {
       live = true;
       if (now - st.last > 430) pose(st, WIN, now);

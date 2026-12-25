@@ -11,7 +11,10 @@ function Plate({ i }: { i: number }) {
   const cur = i === S.cur;
   return (
     <div class={`flex max-w-[190px] flex-1 items-center gap-2 rounded-xl border-b-4 border-(--pc) py-1 pr-2 pl-1.5 leading-tight not-wide:gap-0.5 not-wide:px-0.5 not-wide:py-0.5 ${cur ? 'bg-white text-dark' : 'bg-white/14'}`} style={{ '--pc': PLAYER_COLORS[i] }} title={p.name} aria-current={cur ? 'true' : undefined}>
-      <span class="flex flex-none not-wide:[&_.av]:size-5!"><Avatar id={p.char} cls="sm" /></span>
+      {cur
+        /* the whole figure, so that the dance can be seen; the margins let it take no more room than the round avatar */
+        ? <span class="-mx-1.5 -my-1 h-11 w-10 flex-none not-wide:-mx-1 not-wide:-my-0.5 not-wide:h-8 not-wide:w-7"><Figure id={p.char} mode="turn" /></span>
+        : <span class="flex flex-none not-wide:[&_.av]:size-5!"><Avatar id={p.char} cls="sm" /></span>}
       <span class="grid flex-1">
         <b class="truncate text-sm not-wide:sr-only">{p.name}</b>
         <span class="flex flex-wrap items-center gap-x-2 text-[13px] font-bold tabular-nums not-wide:gap-x-1.5 not-wide:text-[11px]">
