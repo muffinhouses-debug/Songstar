@@ -4,7 +4,8 @@ import { keep } from '../live/keep';
 import { S } from '../store';
 
 export type ImageKind = 'pick' | 'dance' | 'right' | 'wrong' | 'hitster' | 'win' | 'podium' | 'backdrop';
-export type Mood = 'idle' | 'dance' | 'win' | 'clap' | 'cheer' | 'sad' | 'pose';
+/** `dance` only moves while music plays, `turn` always does. */
+export type Mood = 'idle' | 'dance' | 'turn' | 'win' | 'clap' | 'cheer' | 'sad' | 'pose';
 
 export interface Character {
   id: string;
