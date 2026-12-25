@@ -92,7 +92,7 @@ export function play(act: GameAction, i = 0): boolean {
   if (act === 'lock' && !res.reveal) sfx('tick');
   if (res.hs) sfx('hitster');
   if (res.thief) setTimeout(() => sfx('ok'), 1500);
-  if (act === 'next' || act === 'draw' || res.end) toTop();
+  if (act === 'begin' || act === 'next' || act === 'draw' || res.end) toTop();
   if (res.card) startMusic();
   return true;
 }
@@ -111,6 +111,8 @@ export function newGame(keepPlayers: boolean) {
   if (!keepPlayers && S.mode === 'timeline' && hasTwins(S.roster.map((r) => r.name))) return;
   saveSettings(S);
   activate();
+  /* the draw comes first, so the song starts too long after the click to unlock sound itself */
+  if (S.drawOrder) ensureCtx();
   update(() => {
     resetAudio();
     start(S, keepPlayers);
@@ -263,7 +265,7 @@ export const showEndTab = (tab: 'podium' | 'stats', player: number | null = null
 });
 
 /* ===== settings, also during a game ===== */
-export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic' | 'target' | 'chips0' | 'songPick' | 'src' | 'play'>(key: K, value: State[K]) {
+export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic' | 'target' | 'drawOrder' | 'chips0' | 'songPick' | 'src' | 'play'>(key: K, value: State[K]) {
   update(() => (S[key] = value));
   saveSettings(S);
 }

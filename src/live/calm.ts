@@ -29,5 +29,5 @@ export const isCalm = () =>
   && !picking && !typing() && !settingsOpen() && !orderOpen()
   && !pads.some((p) => p.held.size)
   && !spotify.status.busy && !apple.status.busy
-  /* a running countdown, a song being prepared, and the award ceremony, which would start over */
-  && !S.callUntil && S.placing === null && !S.prep && S.phase !== 'end';
+  /* a running countdown, a song being prepared, the draw for the turn order, and the award ceremony, which would start over */
+  && !S.callUntil && S.placing === null && !S.prep && S.phase !== 'order' && S.phase !== 'end';

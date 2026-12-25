@@ -1,5 +1,6 @@
 /* Parts shared by the play and reveal screens: the heads-up display and the HITSTER! call. */
 import { Avatar, Figure } from '../characters/Figure';
+import { turnOrder } from '../game/rules';
 import { PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
 import { HudButtons } from './GameStage';
@@ -30,7 +31,7 @@ export const Head = () => (
       <h1 class="truncate pb-0.5 text-[32px] not-wide:text-xl">{S.players[S.cur].name}</h1>
     </div>
     <div class="flex flex-1 justify-end gap-1.5 tall:order-last tall:basis-full tall:justify-start tall:gap-1">
-      {S.players.map((_, i) => <Plate key={i} i={i} />)}
+      {turnOrder(S).map((i) => <Plate key={i} i={i} />)}
     </div>
     <HudButtons />
   </header>

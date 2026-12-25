@@ -92,6 +92,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Verdeckt abspielen:** Die Songs laufen im Spiel, Titel und Interpret erscheinen erst beim Aufdecken.
 - **Abspielmodi:** normal, rückwärts, hochgepitcht, tiefgepitcht oder zufällig gemischt; Start am Anfang, ab 0:30 oder an einer zufälligen Stelle.
 - **Charaktere:** Auswahl im Kampfspiel-Stil, tanzender Charakter auf der Bühne, Reaktion auf richtig/falsch, Siegerehrung mit Podest und Konfetti.
+- **Reihenfolge auslosen:** In den Einstellungen wählbar. Vor dem ersten Song mischen sich die Figuren und zeigen, wer wann dran ist, auch bei „Nochmal spielen“. Nummer, Farbe und Controller behält jede Person.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
 - **Gespeicherte Spiele:** Jedes Spiel wird nach jedem aufgedeckten Song auf dem Server gespeichert, mit Zeitleisten, Chips und allen Zügen, auch wenn es nicht zu Ende gespielt wird. Ohne Verbindung wartet es im Browser. Die Ergebnisse stehen im Setup unter „Bisherige Spiele“.

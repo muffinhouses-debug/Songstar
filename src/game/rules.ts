@@ -31,6 +31,16 @@ export const songsNeeded = (S: State, keepPlayers = false) =>
 /** How long the others can call HITSTER! after somebody logged in a gap. */
 export const CALL_MS = 10_000;
 
+/** Indices of the players in the order they take turns. */
+export const turnOrder = (S: Pick<State, 'players' | 'order'>) =>
+  S.order?.length === S.players.length ? S.order : S.players.map((_, i) => i);
+
+/** Who is on the move after the current player. */
+export function nextPlayer(S: Pick<State, 'players' | 'order' | 'cur'>) {
+  const order = turnOrder(S);
+  return order[(order.indexOf(S.cur) + 1) % order.length];
+}
+
 function clearTurn(S: State) {
   S.slot = null;
   S.locked = false;
@@ -67,9 +77,12 @@ export function start(S: State, keepPlayers: boolean) {
       ? S.players.map((p) => ({ name: p.name, char: p.char }))
       : S.roster.map((r, i) => ({ name: r.name.trim() || 'Person ' + (i + 1), char: r.char }));
   S.players = who.map((w) => ({ ...w, cards: [S.deck.pop()!], chips: S.chips0 }));
-  S.cur = 0;
+  /* only the turns are drawn: everyone keeps their number, colour and controller */
+  const order = S.players.map((_, i) => i);
+  S.order = S.drawOrder ? shuffle(order) : order;
+  S.cur = S.order[0];
   S.mystery = S.deck.pop()!;
-  S.phase = 'play';
+  S.phase = S.drawOrder && order.length > 1 ? 'order' : 'play';
   S.hsNew = null;
 }
 
@@ -107,6 +120,13 @@ export interface Result {
 
 /** Every action returns null when it is not allowed right now. */
 export const GAME = {
+  /* the turn order has been shown, the first song starts */
+  begin(S: State): Result | null {
+    if (S.phase !== 'order') return null;
+    S.phase = 'play';
+    return { card: true };
+  },
+
   slot(S: State, i: number): Result | null {
     if (S.placing !== null) {
       const c = S.chal[S.placing];
@@ -210,7 +230,7 @@ export const GAME = {
       S.phase = 'end';
       return { end: true };
     }
-    S.cur = (S.cur + 1) % S.players.length;
+    S.cur = nextPlayer(S);
     S.mystery = S.deck.pop()!;
     S.phase = 'play';
     return { card: true };

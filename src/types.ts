@@ -115,7 +115,7 @@ export interface GameRecord extends GameSummary {
   log: TurnLog[];
 }
 
-export type Phase = 'setup' | 'select' | 'play' | 'reveal' | 'draw' | 'end';
+export type Phase = 'setup' | 'select' | 'order' | 'play' | 'reveal' | 'draw' | 'end';
 export type Fx = 'normal' | 'rev' | 'up' | 'down';
 
 export interface State {
@@ -151,6 +151,10 @@ export interface State {
   players: Player[];
   deck: number[];
   cur: number;
+  /** Draw lots for the turn order before the game starts. */
+  drawOrder: boolean;
+  /** Players in the order they take turns; empty means as they are listed. Read it through `turnOrder`. */
+  order: number[];
   mystery: number | null;
   slot: number | null;
   /** The active player has logged in their gap: the others may call HITSTER! now. */

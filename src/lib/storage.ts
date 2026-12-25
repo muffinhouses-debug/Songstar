@@ -70,7 +70,7 @@ export function saveOwn(decks: Deck[]) {
 }
 
 const SETTINGS_KEY = 'songstar-settings-v1';
-const SETTINGS = ['roster', 'charNames', 'mode', 'play', 'src', 'startAt', 'sfx', 'revealMusic', 'fx', 'chips0', 'target', 'songPick'] as const;
+const SETTINGS = ['roster', 'charNames', 'mode', 'play', 'src', 'startAt', 'sfx', 'revealMusic', 'fx', 'chips0', 'target', 'drawOrder', 'songPick'] as const;
 
 /* Setup choices survive a reload, which the Spotify login needs. */
 export function saveSettings(S: State) {

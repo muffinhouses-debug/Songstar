@@ -7,13 +7,14 @@ import { run } from './input/controller';
 import { orderOpen } from './input/order';
 import { Draw } from './screens/Draw';
 import { End } from './screens/End';
+import { Order } from './screens/Order';
 import { Play } from './screens/Play';
 import { Reveal } from './screens/Reveal';
 import { Select } from './screens/Select';
 import { Setup } from './screens/Setup';
 import { S, useStore } from './store';
 
-const SCREENS = { setup: Setup, select: Select, play: Play, reveal: Reveal, draw: Draw, end: End };
+const SCREENS = { setup: Setup, select: Select, order: Order, play: Play, reveal: Reveal, draw: Draw, end: End };
 
 export const startKeys = (signal: AbortSignal) => document.addEventListener('keydown', (e) => {
   if (settingsOpen() || orderOpen()) return;
