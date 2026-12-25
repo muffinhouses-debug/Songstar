@@ -4,6 +4,7 @@ import { curFx, sourceOf } from '../audio/player';
 import { Figure } from '../characters/Figure';
 import { AfterControls } from '../components/Audio';
 import { decadeBg, TransitionName, TransitionOverlay, transitionClass } from '../components/Card';
+import { YearCard } from '../components/CardRow';
 import { centerIn, FitSquare } from '../components/GameStage';
 import { PadHint } from '../components/PadIcon';
 import { Head } from '../components/Stage';
@@ -97,10 +98,10 @@ function Strip({ cards, marks }: { cards: number[]; marks: (gap: number) => Mark
     </div>
   );
   return (
-    <div ref={strip} class="relative flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] not-wide:gap-1">
+    <div ref={strip} class="relative flex items-center justify-center-safe gap-1.5 overflow-x-auto [scrollbar-width:none] not-wide:gap-1">
       {cards.flatMap((id, i) => [
         ...marks(i).map(mark),
-        <span key={id} class="flex-none rounded-lg bg-white/16 px-2 py-2 font-display text-lg leading-none not-wide:px-1 not-wide:text-[13px]">{S.pool[id].y}</span>,
+        <YearCard key={id} id={id} class="h-[116px] max-w-[150px] min-w-[84px] flex-[1_0_84px] not-wide:h-[52px] not-wide:min-w-0 not-wide:flex-[0_0_64px] not-wide:p-1!" />,
       ])}
       {marks(cards.length).map(mark)}
     </div>
@@ -155,13 +156,15 @@ export function Reveal() {
           )}
         </div>
       </section>
-      <section class="flex flex-none items-stretch gap-4 compact:gap-3 tall:flex-col tall:gap-2">
-        <div class="grid w-[60%] flex-none content-center gap-2 rounded-[22px] bg-(--soft) p-4 not-wide:gap-1 not-wide:rounded-xl not-wide:p-2 tall:w-full">
-          <span class="text-sm leading-tight font-semibold opacity-80 not-wide:hidden">So wurde gelegt</span>
-          <Placements />
-          {(hitsterText || cards) && <p class="m-0 line-clamp-2 text-[15px] leading-tight not-wide:text-xs not-wide:leading-tight"><b>{hitsterText}</b> <span class="opacity-85">{cards}</span></p>}
+      <section class="flex flex-none items-stretch gap-4 wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:items-center wide:gap-y-3 wide:rounded-[22px] wide:bg-(--soft) wide:p-4 compact:gap-3 tall:flex-col tall:gap-2">
+        <div class="wide:contents not-wide:grid compact:w-[60%] not-wide:flex-none not-wide:content-center not-wide:gap-1 not-wide:rounded-xl not-wide:bg-(--soft) not-wide:p-2 tall:w-full">
+          <div class="wide:col-span-full"><Placements /></div>
+          <div>
+            <span class="text-sm leading-tight font-semibold opacity-80 not-wide:hidden">So wurde gelegt</span>
+            {(hitsterText || cards) && <p class="m-0 line-clamp-2 text-[15px] leading-tight not-wide:text-xs not-wide:leading-tight"><b>{hitsterText}</b> <span class="opacity-85">{cards}</span></p>}
+          </div>
         </div>
-        <div class="flex flex-1 flex-col justify-center gap-3 not-wide:gap-2">
+        <div class="flex flex-1 flex-col justify-center gap-3 wide:col-start-2 wide:flex-row wide:items-center wide:*:w-auto not-wide:gap-2">
           {S.earned
             ? <Button variant="white" size="sm" disabled class="w-full">Chip gutgeschrieben</Button>
             : <Button variant="ghost" size="sm" class="w-full leading-tight not-wide:px-2! not-wide:text-[13px]!" onClick={() => play('earn')}><i class="inline-block size-5 flex-none rounded-full border-3 border-dotted border-dark bg-lime" aria-hidden="true" />+1: Songname oder Interpret gewusst<PadHint press="left" label="Titel gewusst" by="next" big colored /></Button>}

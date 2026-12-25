@@ -32,7 +32,8 @@ export function Player() {
       </div>
       </div>
       {S.aerr && (
-        <div class="absolute inset-x-0 bottom-full z-2 mb-2 rounded-[14px] bg-white px-3 py-2 text-center text-sm leading-tight shadow-[0_4px_0_rgba(0,0,0,.28)] not-wide:text-xs font-semibold text-dark">
+        /* on the wide play screen the scores are right above, so it opens downwards there */
+        <div class={`absolute inset-x-0 bottom-full z-2 mb-2 rounded-[14px] bg-white px-3 py-2 text-center text-sm leading-tight shadow-[0_4px_0_rgba(0,0,0,.28)] not-wide:text-xs font-semibold text-dark ${S.phase === 'play' ? 'wide:top-full wide:bottom-auto wide:mt-2 wide:mb-0' : ''}`}>
           {S.perr || 'Diese Datei kann der Browser nicht abspielen.'}{' '}
           <Button size="sm" onClick={() => play(S.phase === 'draw' ? 'draw' : 'skipfree')}>Song überspringen<PadHint press="accept" label="Song überspringen" by="master" /></Button>
         </div>

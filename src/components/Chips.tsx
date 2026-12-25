@@ -32,7 +32,7 @@ const SPEND = 'flex-wrap gap-y-0.5! py-1 leading-tight whitespace-nowrap not-wid
 export function ChipBox() {
   const p = S.players[S.cur];
   return (
-    <div class="flex flex-none items-center gap-4 rounded-[22px] bg-(--soft) p-3 not-wide:rounded-none not-wide:bg-transparent not-wide:p-0 tall:order-3">
+    <div class="flex flex-none items-center gap-4 rounded-[22px] bg-(--soft) p-3 wide:col-start-2 wide:row-start-2 not-wide:rounded-none not-wide:bg-transparent not-wide:p-0 tall:order-3">
       <div class="flex flex-none items-center gap-2 not-wide:hidden">
         <ChipStack n={p.chips} class="w-16 flex-none" />
         <div>
@@ -69,7 +69,7 @@ export function HitsterZone() {
   const p = S.players[S.cur];
   const fresh = S.hsAt && Date.now() - S.hsAt < 2300;
   return (
-    <div class="hzone relative flex flex-none flex-col gap-3 overflow-hidden rounded-[22px] p-4 not-wide:rounded-2xl not-wide:p-1.5 tall:order-4">
+    <div class="hzone relative flex flex-none flex-col gap-3 overflow-hidden rounded-[22px] p-4 wide:col-start-3 wide:row-span-2 wide:row-start-1 wide:justify-between not-wide:rounded-2xl not-wide:p-1.5 tall:order-4">
       <div class="flex h-[128px] items-end not-wide:hidden justify-center gap-4">
         {S.chal.length ? S.chal.map((c) => (
           <div key={c.pi + '-' + (fresh ? S.hsAt : 0)} class="grid min-w-0 flex-[0_1_auto] justify-items-center gap-1" style={{ '--pc': PLAYER_COLORS[c.pi] }}>
