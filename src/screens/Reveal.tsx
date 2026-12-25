@@ -62,7 +62,8 @@ function Reactor({ pi, mood, label, ok }: { pi: number; mood: 'cheer' | 'sad'; l
   );
 }
 
-/** The timeline as it was before the reveal, with every placement marked green (right) or red (wrong). */
+/** The timeline as it was before the reveal, with every placement marked green (right) or red (wrong).
+    What was just placed is the largest, the cards around it are small. */
 function Placements() {
   const L = S.last!;
   const p = S.players[S.cur];
@@ -76,7 +77,7 @@ function Placements() {
       cards={cards}
       marks={(i) => {
         const m: Mark[] = [];
-        if (S.slot === i) m.push({ text: String(y), ok: L.ok, who: p.name });
+        if (S.slot === i) m.push({ text: String(y), ok: L.ok, who: p.name, own: true });
         for (const c of L.chal || []) if (c.slot === i) m.push({ text: 'P' + (c.pi + 1), ok: !!c.ok, who: S.players[c.pi].name, color: PLAYER_COLORS[c.pi] });
         if (!anyRight && i === right) m.push({ text: String(y), ok: true, who: 'Hier wäre es richtig', ghost: true });
         return m;
@@ -85,23 +86,23 @@ function Placements() {
   );
 }
 
-interface Mark { text: string; ok: boolean; who: string; color?: string; ghost?: boolean }
+interface Mark { text: string; ok: boolean; who: string; own?: boolean; color?: string; ghost?: boolean }
 
 function Strip({ cards, marks }: { cards: number[]; marks: (gap: number) => Mark[] }) {
   const strip = useRef<HTMLDivElement>(null);
-  useEffect(() => centerIn(strip.current, strip.current?.querySelector('[data-mark]')), [S.last?.id]);
+  useEffect(() => centerIn(strip.current, strip.current?.querySelector('[data-own]')), [S.last?.id]);
   const mark = (m: Mark, k: number) => (
-    <div key={k} data-mark class={`grid w-[86px] flex-none justify-items-center gap-1 rounded-xl px-1.5 py-2 text-center not-wide:w-[70px] not-wide:gap-0 not-wide:py-1 ${m.ghost ? 'border-2 border-dashed border-[#3ddc84] text-[#3ddc84]' : m.ok ? 'bg-[#3ddc84] text-dark' : 'bg-[#ff4d6d] text-dark'}`}>
-      <span class="font-display text-xl leading-none not-wide:text-base">{m.text}</span>
-      <span class="max-w-full truncate text-[11px] font-bold">{m.who}</span>
-      {!m.ghost && <span class="text-[11px] font-bold">{m.ok ? 'richtig' : 'falsch'}</span>}
+    <div key={k} data-own={m.own} class={`grid flex-none content-center justify-items-center rounded-xl px-1.5 text-center ${m.own ? 'h-[136px] w-[132px] gap-1.5 not-wide:h-[72px] not-wide:w-[88px] not-wide:gap-0.5' : 'h-[104px] w-[100px] gap-1 not-wide:h-[58px] not-wide:w-[72px] not-wide:gap-0'} ${m.ghost ? 'border-2 border-dashed border-[#3ddc84] text-[#3ddc84]' : m.ok ? 'bg-[#3ddc84] text-dark' : 'bg-[#ff4d6d] text-dark'}`}>
+      <span class={`font-display leading-none ${m.own ? 'text-[42px] not-wide:text-[26px]' : 'text-[26px] not-wide:text-lg'}`}>{m.text}</span>
+      <span class={`max-w-full font-bold ${m.ghost ? '' : 'truncate'} ${m.own ? 'text-base leading-tight not-wide:text-xs' : 'text-[13px] leading-tight not-wide:text-[11px]'}`}>{m.who}</span>
+      {!m.ghost && <span class={`leading-tight font-bold ${m.own ? 'text-base not-wide:text-xs' : 'text-[13px] not-wide:text-[11px]'}`}>{m.ok ? 'richtig' : 'falsch'}</span>}
     </div>
   );
   return (
     <div ref={strip} class="relative flex items-center justify-center-safe gap-1.5 overflow-x-auto [scrollbar-width:none] not-wide:gap-1">
       {cards.flatMap((id, i) => [
         ...marks(i).map(mark),
-        <YearCard key={id} id={id} class="h-[116px] max-w-[150px] min-w-[84px] flex-[1_0_84px] not-wide:h-[52px] not-wide:min-w-0 not-wide:flex-[0_0_64px] not-wide:p-1!" />,
+        <YearCard key={id} id={id} class="h-[84px] w-[88px] flex-none [&>span:last-child]:line-clamp-2 not-wide:h-10 not-wide:w-14 not-wide:p-1! not-wide:[&>span:last-child]:line-clamp-1" />,
       ])}
       {marks(cards.length).map(mark)}
     </div>
