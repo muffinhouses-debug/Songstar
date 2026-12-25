@@ -1,7 +1,8 @@
 import { unknownPads } from '../input/gamepad';
 import { connect, supported } from '../input/joycon';
+import { openOrder } from '../input/order';
 import { padSignal, pads, renumber } from '../input/pads';
-import { seatCount } from '../input/seats';
+import { seatCount, seatTaken } from '../input/seats';
 import { S } from '../store';
 import { Button } from './ui';
 
@@ -25,7 +26,7 @@ const nameOf = (i: number) => S.roster[i].name.trim() || 'Person ' + (i + 1);
 
 export function Controllers() {
   padSignal.useSubscribe();
-  const without = S.roster.map((_, i) => i).filter((i) => i >= seatCount());
+  const without = S.roster.map((_, i) => i).filter((i) => !seatTaken(i));
   return (
     <>
       <span class="mt-5 mb-2 block text-[17px] font-bold">Controller ({pads.length})</span>
@@ -35,12 +36,13 @@ export function Controllers() {
       </p>
       <div class="flex flex-wrap gap-2">
         {supported() && <Button variant="ghost" size="sm" onClick={() => connect().catch(() => {})}>Joy-Con verbinden</Button>}
+        {pads.length > 0 && <Button variant="ghost" size="sm" onClick={openOrder}>Controller anordnen</Button>}
         {pads.length > 0 && <Button variant="ghost" size="sm" onClick={renumber}>Neu zuordnen</Button>}
       </div>
       <UnknownPads />
       {seatCount() > 0 && (
         <ul class="mt-2 mb-0 list-none p-0 text-sm">
-          {Array.from({ length: seatCount() }, (_, seat) => {
+          {Array.from({ length: seatCount() }, (_, seat) => seat).filter(seatTaken).map((seat) => {
             const pad = pads.find((p) => p.seat === seat);
             return (
               <li key={seat} class={pad ? '' : 'font-bold text-orange'}>

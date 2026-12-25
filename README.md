@@ -39,7 +39,11 @@ Xbox-, PlayStation-, Switch-Pro- und andere Controller per Kabel oder Bluetooth 
 
 Joy-Cons (Switch 1) gehen nur in Chrome oder Edge auf Mac oder Windows: Die kleine Taste an der Schiene halten, bis die Lichter laufen, den Joy-Con in den Bluetooth-Einstellungen koppeln und dann im Spiel „Joy-Con verbinden“ wählen.
 
-`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu genau einer Person: Controller 1 zu P1, Controller 2 zu P2 und so weiter. Wer keinen hat, spielt mit Maus oder Touch. Controller 1 hat die Leitung: Nur er startet das Spiel und die nächste Runde, schaltet die Musik und deckt im Zieh-Modus die Karten auf. Ist er nicht verbunden, übernimmt der nächste. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu. Zwei baugleiche Controller (außer Joy-Cons) kann der Browser nicht unterscheiden, sie können nach dem Neuladen vertauscht sein.
+`/controller` zeigt, welche Tasten ankommen. Ein Controller gehört zu genau einer Person: Controller 1 zu P1, Controller 2 zu P2 und so weiter. Wer keinen hat, spielt mit Maus oder Touch. Controller 1 hat die Leitung: Nur er startet das Spiel und die nächste Runde, schaltet die Musik und deckt im Zieh-Modus die Karten auf. Ist er nicht verbunden, übernimmt der nächste. Die Zuordnung hängt am Gerät und bleibt nach Aussetzern und Neuladen gleich; „Neu zuordnen“ nummeriert die verbundenen neu.
+
+„Controller anordnen“ im Setup oder über den Controller-Knopf oben rechts ändert die Reihenfolge, auch mitten im Spiel: Alle drücken nacheinander L oder R, wer zuerst drückt, wird P1. Danach schließt sich das Fenster von selbst. Mit der Maus geht es auch: einen Controller auf einen anderen Platz ziehen oder beide nacheinander anklicken.
+
+Zwei baugleiche Controller (außer Joy-Cons) kann der Browser nicht unterscheiden, sie können nach dem Neuladen vertauscht sein.
 
 Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person spielt: Art des Controllers, beim Joy-Con auch Farbe und Haltung, ohne Controller eine Maus. Joy-Cons hält man hochkant oder quer, voreingestellt ist hochkant; umstellen per Klick auf das Bild oder mit Plus / Minus. Die Tasten richten sich nach der Haltung: „unten“ und „rechts“ gelten so, wie man den Joy-Con hält, im Bild grün (rechts, bestätigen) und orange (unten, zurück). Die Haltung bleibt pro Joy-Con gespeichert.
 
