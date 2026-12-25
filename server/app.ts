@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { developerToken, type AppleConfig } from './apple.ts';
 import { createAuth, loginPage } from './auth.ts';
 import type { Db } from './db.ts';
+import { parseGame } from './games.ts';
 import { createYearQueue, type Query } from './years.ts';
 
 export interface Options {
@@ -70,6 +71,14 @@ export function createApp(o: Options) {
     const ok = typeof key === 'string' && key.length < 600 && (year === null || (Number.isInteger(year) && year >= 1900 && year <= 2100));
     if (!ok) return c.json({ error: 'invalid' }, 400);
     o.db.setFix(key, year);
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/games', (c) => c.json(o.db.games()));
+  app.put('/api/games/:id', async (c) => {
+    const game = parseGame(await c.req.json().catch(() => null));
+    if (!game || game.id !== c.req.param('id')) return c.json({ error: 'invalid' }, 400);
+    o.db.saveGame(game);
     return c.json({ ok: true });
   });
 

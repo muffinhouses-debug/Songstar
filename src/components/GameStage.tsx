@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { toSetup } from '../game/actions';
 import { fitStage } from '../lib/fit';
 import { openOrder } from '../input/order';
-import { padSignal, pads } from '../input/pads';
+import { masterSeat, padSignal, pads } from '../input/pads';
+import { S } from '../store';
 import { openSettings } from './Settings';
 
 export function GameStage({ children }: { children: ComponentChildren }) {
@@ -64,8 +65,15 @@ function OrderButton() {
   );
 }
 
+function MenuHint() {
+  padSignal.useSubscribe();
+  /* during play the scores need the room */
+  return pads.length && S.phase !== 'play' && S.phase !== 'reveal' ? <span class="mr-2 self-center text-sm opacity-75 not-wide:hidden">P{masterSeat() + 1}: Plus / Minus / Menü halten</span> : null;
+}
+
 export const HudButtons = () => (
   <div class="flex flex-none gap-1.5">
+    <MenuHint />
     <OrderButton />
     <button class={HUD_BUTTON} aria-label="Einstellungen" title="Einstellungen" onClick={openSettings}><Icon d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" /></button>
     <FullscreenButton />

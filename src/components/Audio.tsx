@@ -4,6 +4,7 @@ import { audioSignal } from '../audio/signal';
 import { play } from '../game/actions';
 import { mmss } from '../lib/util';
 import { S } from '../store';
+import { PadHint } from './PadIcon';
 import { Button, PauseIcon, PlayIcon } from './ui';
 
 /** Play button, seek bar and error message for a song played inside the game. */
@@ -33,7 +34,7 @@ export function Player() {
       {S.aerr && (
         <div class="absolute inset-x-0 bottom-full z-2 mb-2 rounded-[14px] bg-white px-3 py-2 text-center text-sm leading-tight shadow-[0_4px_0_rgba(0,0,0,.28)] not-wide:text-xs font-semibold text-dark">
           {S.perr || 'Diese Datei kann der Browser nicht abspielen.'}{' '}
-          <Button size="sm" onClick={() => play(S.phase === 'draw' ? 'draw' : 'skipfree')}>Song überspringen</Button>
+          <Button size="sm" onClick={() => play(S.phase === 'draw' ? 'draw' : 'skipfree')}>Song überspringen<PadHint press="accept" label="Song überspringen" by="master" /></Button>
         </div>
       )}
     </div>
@@ -46,7 +47,7 @@ export function AfterControls({ fx }: { fx: string }) {
   return (
     <>
       <Button variant="ghost" size="sm" id="pp2" onClick={togglePlay}>{isPlaying() ? 'Musik pausieren' : 'Weiter hören'}</Button>
-      {fx !== 'normal' && <Button variant="ghost" size="sm" onClick={() => playId(S.mystery!, 'normal')}>Original anhören</Button>}
+      {fx !== 'normal' && <Button variant="ghost" size="sm" onClick={() => playId(S.mystery!, 'normal')}>Original anhören<PadHint press="up" label="Original anhören" by={S.phase === 'draw' ? 'master' : 'next'} /></Button>}
     </>
   );
 }

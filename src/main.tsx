@@ -6,6 +6,7 @@ import { mergeFixes, withFix } from './lib/storage';
 import { ControllerTest } from './screens/ControllerTest';
 import { apple } from './services/apple';
 import { loadConfig } from './services/config';
+import { loadHistory } from './services/history';
 import { spotify } from './services/spotify';
 import { syncYears } from './services/years';
 import { S, emit } from './store';
@@ -14,6 +15,7 @@ import './styles/app.css';
 const root = document.getElementById('app')!;
 
 async function connectServices() {
+  void loadHistory();
   /* corrections made on other devices */
   try {
     const res = await fetch('/api/fixes');

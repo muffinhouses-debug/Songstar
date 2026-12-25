@@ -42,6 +42,26 @@ it('stores year corrections and rejects nonsense', async () => {
   expect(await (await a.request('/api/fixes')).json()).toEqual({ 'a|b': 1984 });
 });
 
+it('stores games, keeps the newest state and lists the songs played', async () => {
+  const a = createApp({ db: db(), search: async () => null });
+  const put = (body: object, id = 'g1') => a.request('/api/games/' + id, { method: 'PUT', body: JSON.stringify(body) });
+  const game = {
+    id: 'g1', start: 1, saved: 5, end: null, mode: 'timeline', target: 7, count: 1,
+    players: [{ name: 'A', char: 'dj', chips: 0, cards: [0, 1] }],
+    stats: [{ turns: 1, right: 1, bought: 0, skipped: 0, named: 0, calls: 0, steals: 0, decades: { '90er': { right: 1, total: 1 } }, genres: {}, bestDecade: '90er', bestGenre: null }],
+    songs: [{ t: 'Played', a: 'X', y: 1990 }, { t: 'Dealt', a: 'X', y: 1980 }],
+    log: [{ p: 0, song: 0, how: 'guess', ok: true }],
+  };
+  expect((await put(game)).status).toBe(200);
+  expect((await put({ ...game, saved: 9, end: 9 })).status).toBe(200);
+  expect((await put({ ...game, saved: 6 })).status).toBe(200);
+  expect((await put(game, 'other')).status).toBe(400);
+  expect((await put({ ...game, stats: [] })).status).toBe(400);
+  expect((await put({ ...game, log: [{ song: 7 }] })).status).toBe(400);
+  const { songs: _, log: __, ...summary } = game;
+  expect(await (await a.request('/api/games')).json()).toEqual({ games: [{ ...summary, saved: 9, end: 9 }], played: ['played|x'] });
+});
+
 it('takes the earliest release of the same song by the same artist', () => {
   const rec = (title: string, artist: string, date: string, score = 100) => ({
     title, score, 'first-release-date': date, 'artist-credit': [{ name: artist }],

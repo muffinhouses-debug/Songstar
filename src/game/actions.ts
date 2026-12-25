@@ -5,12 +5,16 @@ import { playMystery, resetAudio, stopAudio, syncLevel } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
 import { saveOwn, saveSettings, withFix } from '../lib/storage';
+import { hasTwins } from '../lib/people';
+import { rememberName, saveGame } from '../services/history';
 import { activate } from '../services/spotify';
 import { syncYears, withKnownYears } from '../services/years';
 import { songsFromCSV } from '../lib/csv';
+import { CHARS } from '../characters/chars';
+import { swapPads } from '../input/pads';
 import { S, emit } from '../store';
 import type { Deck, State } from '../types';
-import { GAME, type GameAction, type Result, start } from './rules';
+import { GAME, type GameAction, type Result, songPool, songsNeeded, start } from './rules';
 
 const toTop = () => window.scrollTo({ top: 0 });
 
@@ -52,6 +56,7 @@ export function play(act: GameAction, i = 0): boolean {
   update(() => {
     r = GAME[act](S, i);
     if (r?.reveal) pickTransition();
+    if (r && (r.reveal || r.end || act === 'skip' || act === 'earn')) saveGame();
   });
   const res = r as Result | null;
   if (!res) return false;
@@ -80,10 +85,14 @@ function pickTransition() {
 }
 
 export function newGame(keepPlayers: boolean) {
+  if (songPool(S).length < songsNeeded(S, keepPlayers)) return;
+  if (!keepPlayers && S.mode === 'timeline' && hasTwins(S.roster.map((r) => r.name))) return;
+  saveSettings(S);
   activate();
   update(() => {
     resetAudio();
     start(S, keepPlayers);
+    S.game = { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), start: Date.now() };
   });
   /* for the first player it is a turn like any other */
   if (S.phase === 'play') resultListeners.forEach((f) => f('next', { card: true }));
@@ -116,6 +125,18 @@ export function pickChar(id: string, player = S.sel!.i) {
     /* a mouse left lying on a tile must not hide what the controller chose */
     if (player === S.sel!.i) S.sel!.hover = null;
   });
+  sfx('tick');
+}
+
+export function pickRandom(player = S.sel!.i) {
+  const free = CHARS.filter((c) => !isTaken(c.id, player) && c.id !== S.roster[player].char);
+  if (free.length) pickChar(free[Math.floor(Math.random() * free.length)].id, player);
+}
+
+/** Takes a name from an earlier game. */
+export function pickName(name: string, player: number) {
+  rememberName(S.roster[player].name);
+  update(() => (S.roster[player].name = name));
   sfx('tick');
 }
 
@@ -174,16 +195,24 @@ export function focusPlayer(i: number) {
   if (S.sel && S.sel.i !== i && !S.sel.ready[i]) update(() => (S.sel!.i = i));
 }
 
-export function addPlayer(firstFree: string) {
+export const canAddPlayer = () => S.roster.length < Math.min(6, CHARS.length);
+
+/** With the mouse, the new player is the one to choose next; someone joining with a controller chooses for themselves. */
+export function addPlayer(byMouse = true) {
+  const free = CHARS.find((c) => !S.roster.some((r) => r.char === c.id));
+  if (!free || !canAddPlayer()) return;
   update(() => {
-    S.roster.push({ name: '', char: firstFree });
+    S.roster.push({ name: '', char: free.id });
     S.sel?.ready.push(false);
-    if (S.sel) S.sel.i = S.roster.length - 1;
+    if (S.sel && byMouse) S.sel.i = S.roster.length - 1;
   });
+  if (!byMouse) return;
   requestAnimationFrame(() => document.getElementById('p' + (S.roster.length - 1))?.focus());
 }
 
+/** The others keep their controllers; the one that is left over can join again. */
 export function removePlayer(i: number) {
+  for (let k = i; k < S.roster.length - 1; k++) swapPads(k, k + 1);
   update(() => {
     S.roster.splice(i, 1);
     const sel = S.sel;
@@ -199,7 +228,7 @@ export const showEndTab = (tab: 'podium' | 'stats', player: number | null = null
 });
 
 /* ===== settings, also during a game ===== */
-export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic'>(key: K, value: State[K]) {
+export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic' | 'songPick'>(key: K, value: State[K]) {
   update(() => (S[key] = value));
   saveSettings(S);
 }

@@ -62,9 +62,9 @@ export function Segmented<T extends string | number>(props: {
 }
 
 /** A collapsible section that remembers whether it is open. */
-export function Details({ k, summary, children }: { k: string; summary: string; children: ComponentChildren }) {
+export function Details({ k, summary, class: cls = 'mt-4', children }: { k: string; summary: string; class?: string; children: ComponentChildren }) {
   return (
-    <details class="mt-4" open={!!S.open[k]} onToggle={(e) => {
+    <details class={cls} open={!!S.open[k]} onToggle={(e) => {
       const open = e.currentTarget.open;
       if (open !== !!S.open[k]) update(() => (S.open[k] = open));
     }}>

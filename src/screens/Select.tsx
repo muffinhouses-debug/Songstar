@@ -3,24 +3,20 @@ import { Figure } from '../characters/Figure';
 import { CHARS, charName } from '../characters/chars';
 import { HudButtons } from '../components/GameStage';
 import { Button, PlayIcon } from '../components/ui';
-import { addPlayer, editPlayer, focusPlayer, isTaken, newGame, pickChar, removePlayer, setAllReady, setReady, update } from '../game/actions';
+import { addPlayer, canAddPlayer, editPlayer, focusPlayer, isTaken, newGame, pickChar, pickName, pickRandom, removePlayer, setAllReady, setReady, update } from '../game/actions';
 import { FaceButton, gripName, MouseIcon, PadIcon, TurnHint } from '../components/PadIcon';
 import { choosers } from '../input/commands';
 import { turnGrip } from '../input/joycon';
 import { masterSeat, padSignal, pads } from '../input/pads';
-import { buildPool } from '../game/rules';
+import { songPool, songsNeeded } from '../game/rules';
 import { PLAYER_COLORS } from '../lib/util';
+import { hasTwins, nameKey } from '../lib/people';
+import { freeNames } from '../services/history';
 import { S, emit } from '../store';
 
 const playerName = (i: number) => S.roster[i].name.trim() || 'Person ' + (i + 1);
 
 const choosing = () => choosers(S.sel!, pads.map((p) => p.seat));
-
-function pickRandom() {
-  const sel = S.sel!;
-  const free = CHARS.filter((c) => !isTaken(c.id, sel.i) && c.id !== S.roster[sel.i].char);
-  pickChar(free.length ? free[Math.floor(Math.random() * free.length)].id : S.roster[sel.i].char);
-}
 
 const setHover = (id: string | null) => {
   if (S.sel && S.sel.hover !== id) update(() => (S.sel!.hover = id));
@@ -61,7 +57,7 @@ function Characters() {
             </button>
           );
         })}
-        <button class="tile is-random" disabled={all} onMouseEnter={() => setHover(null)} onClick={pickRandom} aria-label="Zufälliger Charakter">
+        <button class="tile is-random" disabled={all} onMouseEnter={() => setHover(null)} onClick={() => pickRandom()} aria-label="Zufälliger Charakter">
           <span class="tile-face grid place-items-center font-display text-[40px] text-lime">?</span>
           <span class="tile-name">Zufall</span>
         </button>
@@ -83,6 +79,27 @@ function Device({ i }: { i: number }) {
       <PadIcon pad={pad} cls={size} />
       <TurnHint side={pad.driver.side} cls="mx-auto -mt-0.5 block h-5 not-wide:h-4" />
     </button>
+  );
+}
+
+/** Names of earlier games. The arrows stand for the stick of a controller, which steps through them; the mouse opens a list. */
+function NamePicker({ i }: { i: number }) {
+  const names = freeNames(i);
+  if (!names.length) return null;
+  const label = `Name aus früheren Spielen für P${i + 1}`;
+  return (
+    <span class="relative grid w-9 flex-none place-items-center rounded-xl bg-white/18 hover:bg-white/28 focus-within:outline-3 focus-within:outline-lime not-wide:w-6 not-wide:rounded-lg" title={label}>
+      <svg class="size-5 not-wide:size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" /></svg>
+      <select
+        class="absolute inset-0 size-full cursor-pointer text-base text-dark opacity-0"
+        aria-label={label}
+        value={names.find((n) => nameKey(n) === nameKey(S.roster[i].name)) ?? ''}
+        onChange={(e) => pickName(e.currentTarget.value, i)}
+      >
+        <option value="" disabled>Name wählen</option>
+        {names.map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+    </span>
   );
 }
 
@@ -109,19 +126,22 @@ function PlayerColumn({ i }: { i: number }) {
       </button>
       <div class="banner relative z-2 -mt-3 flex-none -skew-x-8 truncate bg-(--pc) px-3 py-1.5 text-center font-display text-lg uppercase not-wide:px-1 not-wide:py-1 not-wide:text-[10px] leading-none text-dark">{charName(shown)}</div>
       <div class="grid w-full flex-none gap-2 rounded-b-2xl bg-dark/55 p-3 not-wide:gap-0.5 not-wide:p-1.5">
-        <input
-          id={'p' + i}
-          class="h-11 w-full rounded-xl border-2 border-transparent bg-white px-3 text-base text-dark select-text not-wide:h-8 not-wide:rounded-lg not-wide:px-1.5 focus:border-(--pc) focus:outline-none"
-          value={r.name}
-          placeholder="NAME"
-          maxLength={16}
-          aria-label={`Name von P${i + 1}`}
-          onFocus={() => focusPlayer(i)}
-          onInput={(e) => {
-            r.name = e.currentTarget.value;
-            emit();
-          }}
-        />
+        <div class="flex gap-1.5 not-wide:gap-1">
+          <input
+            id={'p' + i}
+            class="h-11 w-full min-w-0 flex-1 rounded-xl border-2 border-transparent bg-white px-3 text-base text-dark select-text not-wide:h-8 not-wide:rounded-lg not-wide:px-1.5 focus:border-(--pc) focus:outline-none"
+            value={r.name}
+            placeholder="NAME"
+            maxLength={16}
+            aria-label={`Name von P${i + 1}`}
+            onFocus={() => focusPlayer(i)}
+            onInput={(e) => {
+              r.name = e.currentTarget.value;
+              emit();
+            }}
+          />
+          <NamePicker i={i} />
+        </div>
         <label class="flex min-h-9 cursor-pointer items-center gap-2.5 font-bold not-wide:min-h-8 not-wide:gap-1 not-wide:text-xs">
           <input type="checkbox" class={`size-6 flex-none accent-(--pc) not-wide:size-5 ${pad ? 'not-wide:sr-only' : ''}`} checked={rdy} onChange={(e) => setReady(i, e.currentTarget.checked)} />
           {/* small columns have no room for both, so the button takes the place of the box */}
@@ -137,10 +157,13 @@ export function Select() {
   padSignal.useSubscribe();
   const sel = S.sel!;
   const all = sel.ready.every(Boolean);
-  const free = CHARS.find((c) => !S.roster.some((r) => r.char === c.id));
-  const need = S.roster.length + 3;
-  const pool = buildPool(S.decks).length;
-  const canAdd = S.roster.length < Math.min(6, CHARS.length) && free;
+  const need = songsNeeded(S);
+  const pool = songPool(S).length;
+  const twins = hasTwins(S.roster.map((r) => r.name));
+  const canAdd = canAddPlayer();
+  const master = pads.length > 0 && masterSeat();
+  /* controller 1 may answer for those without a controller */
+  const mayFinish = master !== false && !all && pads.every((p) => p.seat >= S.roster.length || sel.ready[p.seat]);
   const cells = S.roster.length + (canAdd ? 1 : 0);
   return (
     <>
@@ -155,17 +178,18 @@ export function Select() {
           <div class="grid min-h-0 flex-1 auto-rows-[minmax(0,1fr)] grid-cols-[repeat(var(--cols),minmax(0,220px))] tall:grid-cols-[repeat(var(--tall-cols),minmax(0,220px))] justify-center justify-items-center gap-4 not-wide:gap-1.5" style={{ '--cols': cells, '--tall-cols': cells > 4 ? 3 : cells > 3 ? 2 : cells }}>
             {S.roster.map((_, i) => <PlayerColumn key={i} i={i} />)}
             {canAdd && (
-              <button class="grid w-full max-w-[220px] place-items-center rounded-[18px] border-3 border-dashed border-white/45 bg-transparent font-bold text-white/80 hover:bg-white/8 compact:max-w-[130px] not-wide:text-sm" onClick={() => addPlayer(free.id)}>
-                <span><span class="block font-display text-5xl leading-none not-wide:text-3xl">+</span>Spieler</span>
+              <button class="grid w-full max-w-[220px] place-items-center rounded-[18px] border-3 border-dashed border-white/45 bg-transparent font-bold text-white/80 hover:bg-white/8 compact:max-w-[130px] not-wide:text-sm" onClick={() => addPlayer()}>
+                <span><span class="block font-display text-5xl leading-none not-wide:text-3xl">+</span>Spieler{pads.some((p) => p.seat >= S.roster.length) && <FaceButton press="accept" label="mitspielen" cls="mx-auto mt-2 size-8" />}</span>
               </button>
             )}
           </div>
           <div class="flex flex-none items-center justify-end gap-3 tall:flex-col tall:items-stretch tall:gap-1">
-            {pool < need && <p class="m-0 text-sm leading-tight opacity-85 not-wide:text-xs">Für {S.roster.length} Personen braucht ihr mindestens {need} Songs mit Jahr, gewählt sind {pool}.</p>}
+            {pool < need && <p class="m-0 text-sm leading-tight opacity-85 not-wide:text-xs">Für {S.roster.length} Personen braucht ihr mindestens {need} {S.songPick === 'new' ? 'neue ' : ''}Songs mit Jahr, gewählt sind {pool}.</p>}
+            {twins && <p class="m-0 text-sm leading-tight not-wide:text-xs" role="status">Zwei Personen haben denselben Namen. Ändert einen, damit die Ergebnisse nicht vermischt werden.</p>}
             {/* one button for both steps, so the second click of a double click must not start the game */}
-            <Button size="lg" variant={all ? 'lime' : 'white'} class="flex-none not-wide:min-h-11! not-wide:text-[15px]!" disabled={all && pool < need} onClick={(e) => (!all ? setAllReady() : e.detail < 2 && newGame(false))}>
+            <Button size="lg" variant={all ? 'lime' : 'white'} class="flex-none not-wide:min-h-11! not-wide:text-[15px]!" disabled={all && (pool < need || twins)} onClick={(e) => (!all ? setAllReady() : e.detail < 2 && newGame(false))}>
               {all ? <><PlayIcon />Los geht's!</> : 'Alle auf „Bereit“ setzen'}
-              {all && pads.length > 0 && <span class="ml-1 flex items-center gap-1.5">P{masterSeat() + 1}<FaceButton press="accept" label="starten" mono cls="size-7 flex-none not-wide:size-6" /></span>}
+              {(all || mayFinish) && master !== false && <span class="ml-1 flex items-center gap-1.5">P{master + 1}<FaceButton press="accept" label={all ? 'starten' : 'alle bereit'} mono cls="size-7 flex-none not-wide:size-6" /></span>}
             </Button>
           </div>
         </div>

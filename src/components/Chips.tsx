@@ -4,6 +4,7 @@ import { play } from '../game/actions';
 import { canCall } from '../game/rules';
 import { chipTxt, PLAYER_COLORS } from '../lib/util';
 import { S } from '../store';
+import { PadHint } from './PadIcon';
 import { Button } from './ui';
 
 /** One chip in side view, for stacks. */
@@ -26,7 +27,7 @@ export function ChipStack({ n, class: cls = '' }: { n: number; class?: string })
   );
 }
 
-const SPEND = 'leading-tight whitespace-nowrap not-wide:flex-col not-wide:gap-0 not-wide:px-1! not-wide:text-[13px]!';
+const SPEND = 'flex-wrap gap-y-0.5! py-1 leading-tight whitespace-nowrap not-wide:flex-col not-wide:gap-0 not-wide:px-1! not-wide:text-[13px]!';
 
 export function ChipBox() {
   const p = S.players[S.cur];
@@ -40,8 +41,8 @@ export function ChipBox() {
         </div>
       </div>
       <div class="grid flex-1 gap-2 not-wide:grid-cols-2">
-        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < S.cost || S.locked} onClick={() => play('buy')}>Karte holen <small>{chipTxt(S.cost)}</small></Button>
-        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < 1 || !S.deck.length || S.locked} onClick={() => play('skip')}>Überspringen <small>1 Chip</small></Button>
+        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < S.cost || S.locked} onClick={() => play('buy')}>Karte holen <small>{chipTxt(S.cost)}</small><PadHint press="left" label="Karte holen" by="active" hold class="ml-0! basis-full justify-center text-xs! leading-none [&_svg]:size-4!" /></Button>
+        <Button variant="ghost" size="sm" class={SPEND} disabled={p.chips < 1 || !S.deck.length || S.locked} onClick={() => play('skip')}>Überspringen <small>1 Chip</small><PadHint press="decline" label="überspringen" by="active" hold class="ml-0! basis-full justify-center text-xs! leading-none [&_svg]:size-4!" /></Button>
       </div>
     </div>
   );

@@ -114,6 +114,40 @@ describe('commands', () => {
     }
   });
 
+  it('lets spare controllers join, and player 1 finish for those without one', () => {
+    const select = (ready: boolean[]) => ({ phase: 'select', roster: [{}, {}], sel: { i: 0, ready } }) as unknown as State;
+    expect(command(select([false, false]), 2, 'east', false)).toEqual({ kind: 'join', player: 2 });
+    expect(command(select([true, true]), 2, 'east', false)).toEqual({ kind: 'join', player: 2 });
+    expect(command(select([true, false]), 0, 'east', false)).toEqual({ kind: 'allready' });
+    expect(command(select([false, true]), 1, 'east', false)).toBeNull();
+  });
+
+  it('opens the menu for player 1 only, by holding start', () => {
+    for (const phase of ['select', 'play', 'reveal', 'draw', 'end'] as const) {
+      const S = game({ phase, sel: { i: 0, ready: [false, false] }, roster: [{}, {}] as State['roster'] });
+      expect(command(S, 0, 'start', true)).toEqual({ kind: 'menu' });
+      expect(command(S, 1, 'start', true)).toBeNull();
+    }
+  });
+
+  it('lets player 1 go on after the reveal of someone without a controller', () => {
+    const S = game({ phase: 'reveal', cur: 1 });
+    expect(command(S, 0, 'east', false)).toBeNull();
+    expect(command(S, 0, 'east', false, true, true)).toEqual({ kind: 'play', act: 'next' });
+  });
+
+  it('skips a song that cannot be played', () => {
+    expect(command(game({ aerr: true, slot: 0 }), 0, 'east', false)).toEqual({ kind: 'play', act: 'skipfree' });
+    expect(command(game({ phase: 'draw', aerr: true }), 0, 'east', false)).toEqual({ kind: 'play', act: 'draw' });
+  });
+
+  it('steps through names with up and down until the player is ready', () => {
+    const select = (ready: boolean[]) => ({ phase: 'select', roster: [{}, {}], sel: { i: 0, ready } }) as unknown as State;
+    expect(command(select([false, false]), 1, 'down', false)).toEqual({ kind: 'name', player: 1, dir: 1 });
+    expect(command(select([false, false]), 1, 'up', false)).toEqual({ kind: 'name', player: 1, dir: -1 });
+    expect(command(select([false, true]), 1, 'up', false)).toBeNull();
+  });
+
   it('takes back "Bereit" with the bottom button', () => {
     const select = (ready: boolean[]) => ({ phase: 'select', roster: [{}, {}], sel: { i: 0, ready } }) as unknown as State;
     expect(command(select([true, true]), 1, 'south', false)).toEqual({ kind: 'unready', player: 1 });

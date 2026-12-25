@@ -85,17 +85,26 @@ export function removePad(pad: Pad) {
 }
 
 /** Lets go of everything, so no long press or stick repeat outlives the controller. */
-export const release = (pad: Pad) => feed(pad, { buttons: new Set(), x: 0, y: 0 });
+export const release = (pad: Pad) => feed(pad, { buttons: new Set(), x: 0, y: 0 }, true);
 
-/** Takes the current state of a controller and reports what changed. */
-export function feed(pad: Pad, r: Report) {
+/** Takes the current state of a controller and reports what changed. The start button does something else when held,
+    so its short press only counts once it is let go; `silent` drops that. */
+export function feed(pad: Pad, r: Report, silent = false) {
   const before = pad.held;
   const changed = r.buttons.size !== before.size || [...r.buttons].some((b) => !before.has(b)) || Math.abs(r.x - pad.x) > 0.15 || Math.abs(r.y - pad.y) > 0.15;
-  for (const b of before) if (!r.buttons.has(b)) clearTimeout(pad.timers.get(b));
+  for (const b of before)
+    if (!r.buttons.has(b)) {
+      clearTimeout(pad.timers.get(b));
+      if (pad.timers.delete(b) && b === 'start' && !silent) emitButton(pad, b, false);
+    }
   for (const b of r.buttons)
     if (!before.has(b)) {
-      emitButton(pad, b, false);
-      pad.timers.set(b, setTimeout(() => emitButton(pad, b, true), HOLD_MS));
+      /* set first, so that whoever handles the press can cancel the hold */
+      pad.timers.set(b, setTimeout(() => {
+        pad.timers.delete(b);
+        emitButton(pad, b, true);
+      }, HOLD_MS));
+      if (b !== 'start') emitButton(pad, b, false);
     }
   pad.held = r.buttons;
   /* compared with the last state shown, so slow movements add up instead of getting lost */
@@ -129,6 +138,13 @@ export function vibrate(pad: Pad, feel: Feel, pitch = 1) {
     at += p.ms + (p.pause ?? 0);
     return t;
   });
+}
+
+/** The rest of this press does nothing any more. */
+export function cancelHold(seat: number, button: Button) {
+  const pad = pads.find((p) => p.seat === seat);
+  clearTimeout(pad?.timers.get(button));
+  pad?.timers.delete(button);
 }
 
 export function rumble(seat: number, feel: Feel, pitch = 1) {

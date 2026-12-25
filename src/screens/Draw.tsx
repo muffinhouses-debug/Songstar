@@ -3,9 +3,12 @@ import { Figure } from '../characters/Figure';
 import { AfterControls } from '../components/Audio';
 import { decadeBg, Tags, transitionClass, TransitionName, TransitionOverlay } from '../components/Card';
 import { FitSquare, HudButtons } from '../components/GameStage';
+import { PadHint } from '../components/PadIcon';
+import { SongChoice } from '../components/SongChoice';
 import { BIG_CARD, Front } from '../components/Mystery';
 import { btn, Button } from '../components/ui';
 import { newGame, play, toSetup } from '../game/actions';
+import { songPool } from '../game/rules';
 import { songUrl } from '../lib/links';
 import { S } from '../store';
 
@@ -42,8 +45,9 @@ export function Draw() {
         <section class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
           <h2 class="text-[64px] not-wide:text-4xl">Stapel leer</h2>
           <p class="m-0">Alle {total} Songs sind durch.</p>
+          <SongChoice class="justify-center" />
           <div class="flex flex-wrap justify-center gap-2.5">
-            <Button onClick={() => newGame(true)}>Neu mischen</Button>
+            <Button data-first disabled={!songPool(S).length} onClick={() => newGame(true)}>Neu mischen</Button>
             <Button variant="ghost" onClick={toSetup}>Zum Setup</Button>
           </div>
         </section>
@@ -62,10 +66,10 @@ export function Draw() {
         )}
         <div class="flex flex-none flex-wrap items-center justify-center gap-2.5">
           {!S.flipped ? (
-            <Button variant="white" onClick={() => play('flip')}>Aufdecken: Jahr, Titel, Interpret</Button>
+            <Button variant="white" onClick={() => play('flip')}>Aufdecken: Jahr, Titel, Interpret<PadHint press="accept" label="aufdecken" by="master" /></Button>
           ) : (
             <>
-              <Button onClick={() => play('draw')}>Nächste Karte</Button>
+              <Button onClick={() => play('draw')}>Nächste Karte<PadHint press="accept" label="nächste Karte" by="master" /></Button>
               {sourceOf(s)
                 ? <><span class="flex compact:hidden"><Figure id="host" mode="dance" cls="mini" /></span><AfterControls fx={s.f ? curFx() : 'normal'} /></>
                 : <a class={btn({ variant: 'ghost', size: 'sm' })} href={songUrl(s, S.src)} target="_blank" rel="noopener">Nochmal anhören</a>}

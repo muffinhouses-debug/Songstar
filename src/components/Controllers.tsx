@@ -7,14 +7,14 @@ import { S } from '../store';
 import { Button } from './ui';
 
 export const LEGEND: [string, string][] = [
-  ['Controller 1', 'startet das Spiel und die nächste Runde, steuert die Musik'],
-  ['Stick oder Steuerkreuz', 'Lücke oder Charakter wählen'],
-  ['Rechte Taste', 'bestätigen, einloggen, weiter'],
+  ['Controller 1', 'startet Spiel und nächste Runde, steuert Musik, Menü und Siegerehrung'],
+  ['Stick oder Steuerkreuz', 'Lücke, Charakter oder Knopf wählen; hoch und runter: Name'],
+  ['Rechte Taste', 'bestätigen, einloggen, weiter, bei der Charakterwahl: mitspielen'],
   ['Schultertasten oder obere Taste', 'Hitster! rufen'],
   ['Schultertasten', 'bei der Charakterwahl: zeigen, wer du bist'],
-  ['Linke Taste', 'Titel gewusst (+1 Chip), gehalten: Karte holen'],
+  ['Linke Taste', 'Titel gewusst (+1 Chip), gehalten: Karte holen, bei der Charakterwahl: Zufall'],
   ['Untere Taste', 'gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen'],
-  ['Plus / Minus, Menü', 'Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant'],
+  ['Plus / Minus, Menü', 'Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant; gehalten: Menü'],
 ];
 
 export function UnknownPads() {

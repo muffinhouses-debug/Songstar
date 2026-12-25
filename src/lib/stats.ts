@@ -1,25 +1,7 @@
 /* Statistics for the end screen, computed from the game log. */
-import type { State } from '../types';
+import type { PlayerStats, State, Tally } from '../types';
 
-export interface Tally {
-  right: number;
-  total: number;
-}
-
-export interface PlayerStats {
-  turns: number;
-  right: number;
-  bought: number;
-  skipped: number;
-  named: number;
-  calls: number;
-  steals: number;
-  decades: Record<string, Tally>;
-  genres: Record<string, Tally>;
-  /** Best decade and genre: most right guesses, then the better rate. */
-  bestDecade: string | null;
-  bestGenre: string | null;
-}
+export type { PlayerStats, Tally };
 
 export const decadeOf = (y: number) => (y >= 2000 ? `${y - (y % 10)}er` : `${String(y - (y % 10)).slice(2)}er`);
 
@@ -29,10 +11,18 @@ function count(t: Record<string, Tally>, key: string, ok: boolean) {
   if (ok) x.right++;
 }
 
-function best(t: Record<string, Tally>) {
+export function best(t: Record<string, Tally>) {
   const list = Object.entries(t).filter(([, v]) => v.right > 0);
   list.sort(([, a], [, b]) => b.right - a.right || b.right / b.total - a.right / a.total);
   return list[0]?.[0] ?? null;
+}
+
+export function addTallies(to: Record<string, Tally>, from: Record<string, Tally>) {
+  for (const [k, v] of Object.entries(from)) {
+    const x = (to[k] ||= { right: 0, total: 0 });
+    x.right += v.right;
+    x.total += v.total;
+  }
 }
 
 export function playerStats(S: State): PlayerStats[] {

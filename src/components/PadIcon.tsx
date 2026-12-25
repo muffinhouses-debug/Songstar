@@ -1,6 +1,7 @@
 /* A small picture of a player's controller: its kind, and for a Joy-Con its shell colour and how it is held. */
 import type { ComponentChildren } from 'preact';
-import type { Pad, PadKind, Side } from '../input/pads';
+import { masterSeat, padSignal, pads, type Pad, type PadKind, type Side } from '../input/pads';
+import { S } from '../store';
 
 const INK = '#10121a';
 const Dots = ({ x, y, r = 2, gap = 4.5, fills }: { x: number; y: number; r?: number; gap?: number; fills: string[] }) => (
@@ -58,11 +59,14 @@ export function PadIcon({ pad, cls = '' }: { pad: Pad; cls?: string }) {
   );
 }
 
+const PLACES = { up: 0, accept: 1, decline: 2, left: 3 };
+const PLACE_NAMES = ['Obere', 'Rechte', 'Untere', 'Linke'];
+
 /** The four face buttons with the one to press filled in: right accepts, bottom declines, however the controller is held. */
-export const FaceButton = ({ press, label, mono, cls = '' }: { press: 'accept' | 'decline'; label: string; mono?: boolean; cls?: string }) => (
-  <svg class={cls} viewBox="0 0 32 32" role="img" aria-label={`${press === 'accept' ? 'Rechte' : 'Untere'} Taste: ${label}`}>
+export const FaceButton = ({ press, label, mono, cls = '' }: { press: keyof typeof PLACES; label: string; mono?: boolean; cls?: string }) => (
+  <svg class={cls} viewBox="0 0 32 32" role="img" aria-label={`${PLACE_NAMES[PLACES[press]]} Taste: ${label}`}>
     {[[16, 6], [26, 16], [16, 26], [6, 16]].map(([x, y], i) => {
-      const on = i === (press === 'accept' ? 1 : 2);
+      const on = i === PLACES[press];
       return <circle key={i} cx={x} cy={y} r={on ? 5.8 : 4} fill={on ? mono ? 'currentColor' : (press === 'accept' ? ACCEPT : DECLINE) : 'none'} stroke={on ? 'none' : mono ? 'currentColor' : '#fff'} stroke-width="1.8" />;
     })}
   </svg>
@@ -84,3 +88,18 @@ export const MouseIcon = ({ cls = '' }: { cls?: string }) => (
     <rect x="18" y="9" width="24" height="42" rx="12" fill="rgba(16,18,26,.55)" /><path d="M30 17v8" />
   </svg>
 );
+
+/** On a button: which controller button does the same. Only shown if the controller of whoever may press it is connected.
+    Small screens have no room for it. */
+export function PadHint({ press, label, hold, by, class: cls = '' }: { press: keyof typeof PLACES; label: string; hold?: boolean; by: 'active' | 'master' | 'next'; class?: string }) {
+  padSignal.useSubscribe();
+  if (!pads.length) return null;
+  const own = pads.some((p) => p.seat === S.cur);
+  if (by === 'active' && !own) return null;
+  const master = by === 'master' || !own;
+  return (
+    <span class={`ml-1 flex flex-none items-center gap-1.5 text-sm not-wide:hidden ${cls}`}>
+      {master && `P${masterSeat() + 1}`}<FaceButton press={press} label={label} mono cls="size-6! flex-none" />{hold && 'halten'}
+    </span>
+  );
+}

@@ -43,6 +43,8 @@
   button:not(:disabled) { cursor: pointer; }
   a { color: var(--color-lime); text-decoration: underline; }
   button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--color-lime); outline-offset: 2px; }
+  /* moved here with a controller */
+  [data-nav]:focus { outline: 5px solid var(--color-lime); outline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
