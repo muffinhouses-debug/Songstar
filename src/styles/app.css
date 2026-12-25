@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 /* the three layouts of the game stage, see src/lib/fit.ts */
+/* a phone held sideways, for dialogs */
+@custom-variant short (@media (max-height: 500px));
 @custom-variant wide (&:where([data-layout=wide] *));
 @custom-variant compact (&:where([data-layout=compact], [data-layout=compact] *));
 @custom-variant tall (&:where([data-layout=tall], [data-layout=tall] *));
