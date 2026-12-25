@@ -79,6 +79,8 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Charaktere:** Auswahl im Kampfspiel-Stil, tanzender Charakter auf der Bühne, Reaktion auf richtig/falsch, Siegerehrung mit Podest und Konfetti.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar für eine Karte, zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
+- **Leiser beim Reden:** Nach dem Aufdecken wird die Musik im Spiel leiser, bis der nächste Song kommt. Wie leise, ist einstellbar, von „Gleich laut“ bis „Pause“.
+- **Einstellungen im Spiel:** Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
 - **Originaljahre:** MusicBrainz korrigiert im Hintergrund die Jahre der gewählten Playlist (Remasters, Best-ofs) und merkt sich die Ergebnisse; Unsicheres ist in der Songliste markiert.

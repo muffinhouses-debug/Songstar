@@ -150,6 +150,9 @@ const engine: Engine = {
   time: () => music?.currentPlaybackTime ?? 0,
   duration: () => music?.currentPlaybackDuration || NaN,
   playing: () => !!music?.isPlaying,
+  setLevel(level) {
+    if (music && music.volume !== level) music.volume = level;
+  },
 };
 
 async function init(enabled: boolean) {

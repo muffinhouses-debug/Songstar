@@ -1,6 +1,7 @@
 /* Connects the pure rules to sound, music and rendering. The UI calls only these. */
 import { ensureCtx } from '../audio/context';
-import { playMystery, resetAudio, stopAudio } from '../audio/player';
+import { isRevealed } from '../audio/level';
+import { playMystery, resetAudio, stopAudio, syncLevel } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
 import { saveOwn, saveSettings, withFix } from '../lib/storage';
@@ -8,7 +9,7 @@ import { activate } from '../services/spotify';
 import { syncYears, withKnownYears } from '../services/years';
 import { songsFromCSV } from '../lib/csv';
 import { S, emit } from '../store';
-import type { Deck } from '../types';
+import type { Deck, State } from '../types';
 import { GAME, type GameAction, type Result, start } from './rules';
 
 const toTop = () => window.scrollTo({ top: 0 });
@@ -33,6 +34,7 @@ export function update(change: () => void) {
   change();
   if (S.phase === 'setup' || S.phase === 'end') stopAudio();
   if (S.phase === 'setup') saveSettings(S);
+  syncLevel();
   syncCallTimer();
   emit();
 }
@@ -55,6 +57,7 @@ export function play(act: GameAction, i = 0): boolean {
   if (!res) return false;
   resultListeners.forEach((f) => f(act, res));
   if (res.reveal) {
+    if (S.revealMusic === 0) stopAudio();
     sfx(S.tx!);
     if (act !== 'flip') setTimeout(() => sfx(res.ok ? 'ok' : 'no'), 800);
   }
@@ -186,15 +189,26 @@ export const showEndTab = (tab: 'podium' | 'stats', player: number | null = null
   S.statFor = player;
 });
 
-/* ===== setup ===== */
+/* ===== settings, also during a game ===== */
+export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic'>(key: K, value: State[K]) {
+  update(() => (S[key] = value));
+  saveSettings(S);
+}
+
+export function setRevealMusic(level: number) {
+  setSetting('revealMusic', level);
+  if (level === 0 && isRevealed(S)) stopAudio();
+}
+
 export function setSound(on: boolean) {
-  update(() => (S.sfx = on));
+  setSetting('sfx', on);
   if (on) {
     ensureCtx();
     sfx('fade');
   }
 }
 
+/* ===== setup ===== */
 function importText(txt: string, name: string) {
   const res = songsFromCSV(txt, name);
   if ('error' in res) return res.error;

@@ -84,6 +84,8 @@ export interface State {
   startAt: '0' | '30' | 'rand';
   aerr: boolean;
   sfx: boolean;
+  /** Music volume once the song is revealed, as a share of the normal volume; 0 pauses it. */
+  revealMusic: number;
   fx: Fx | 'mix';
   cardFx: Fx | null;
   cardFxFor: number | null;

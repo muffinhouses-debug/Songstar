@@ -5,7 +5,7 @@ import type { State } from '../types';
 export function freshState(): State {
   const own = loadOwn();
   return {
-    phase: 'setup', mode: 'timeline', play: 'qr', src: 'spotify', startAt: '0', aerr: false, sfx: true,
+    phase: 'setup', mode: 'timeline', play: 'qr', src: 'spotify', startAt: '0', aerr: false, sfx: true, revealMusic: 0.25,
     fx: 'normal', cardFx: null, cardFxFor: null, prep: false, tx: null, txNew: false, txSeq: 0,
     roster: [{ name: 'Lena', char: 'disco' }, { name: 'Jonas', char: 'dj' }, { name: 'Mia', char: 'queen' }],
     charNames: {}, open: {}, sel: null, chal: [], placing: null, hsAt: 0, hsNew: null, chips0: 0, cost: 1, target: 7,

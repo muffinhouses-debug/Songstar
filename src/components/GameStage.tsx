@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { toSetup } from '../game/actions';
 import { fitStage } from '../lib/fit';
+import { openSettings } from './Settings';
 
 export function GameStage({ children }: { children: ComponentChildren }) {
   const shell = useRef<HTMLDivElement>(null);
@@ -53,6 +54,7 @@ function FullscreenButton() {
 
 export const HudButtons = () => (
   <div class="flex flex-none gap-1.5">
+    <button class={HUD_BUTTON} aria-label="Einstellungen" title="Einstellungen" onClick={openSettings}><Icon d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" /></button>
     <FullscreenButton />
     <button class={HUD_BUTTON} aria-label="Zum Setup" title="Zum Setup" onClick={toSetup}><Icon d="M6 6l12 12M18 6L6 18" /></button>
   </div>

@@ -3,7 +3,7 @@ import { S } from '../store';
 import { pickChar, setReady } from './actions';
 
 /* the real player needs a browser */
-vi.mock('../audio/player', () => ({}));
+vi.mock('../audio/player', () => ({ syncLevel: () => {} }));
 
 describe('character select', () => {
   beforeEach(() => {

@@ -1,4 +1,5 @@
 import { GameStage } from './components/GameStage';
+import { SettingsDialog, settingsOpen } from './components/Settings';
 import { play, update } from './game/actions';
 import { browse, placeStep } from './input/commands';
 import { run } from './input/controller';
@@ -13,6 +14,7 @@ import { S, useStore } from './store';
 const SCREENS = { setup: Setup, select: Select, play: Play, reveal: Reveal, draw: Draw, end: End };
 
 document.addEventListener('keydown', (e) => {
+  if (settingsOpen()) return;
   if (e.key === 'Escape' && S.phase === 'select') update(() => (S.phase = 'setup'));
   /* arrows and Enter browse the record crates like a controller stick */
   const el = e.target as HTMLElement;
@@ -33,7 +35,7 @@ document.addEventListener('keydown', (e) => {
 export function App() {
   useStore();
   const Screen = SCREENS[S.phase];
-  if (S.phase !== 'setup') return <GameStage key="game"><Screen /></GameStage>;
+  if (S.phase !== 'setup') return <GameStage key="game"><Screen /><SettingsDialog /></GameStage>;
   return (
     <div class="mx-auto max-w-[1180px] px-[max(4vw,16px)] pt-[18px] pb-10">
       <div class="mb-[18px] flex items-center gap-2.5 font-display text-[22px] tracking-[-.02em]">
