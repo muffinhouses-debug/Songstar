@@ -20,7 +20,7 @@ Das `Dockerfile` baut alles in einen Container auf Port 3000. Unter `/data` lieg
 
 ### Updates ohne Neuladen
 
-Offene Seiten sehen alle 15 Sekunden nach, ob eine neue Version online ist, laden sie im Hintergrund und wechseln, sobald drei Sekunden niemand etwas tut. Musik, Spielstand, eigene Dateien, Anmeldungen und Controller laufen weiter. Während des Hitster!-Countdowns, bei offenen Einstellungen, beim Anordnen der Controller, beim Tippen und bei der Siegerehrung wartet der Wechsel. Startet die neue Version nicht, läuft die alte weiter.
+Offene Seiten sehen alle 15 Sekunden nach, ob eine neue Version online ist, laden sie im Hintergrund und wechseln, sobald drei Sekunden niemand etwas tut. Musik, Spielstand, eigene Dateien, Anmeldungen und Controller laufen weiter. Während des Hitster!-Countdowns, bei offenen Einstellungen, beim Anordnen der Controller und bei der Siegerehrung wartet der Wechsel; ist ein Textfeld oder eine Auswahl aktiv, bis dort 30 Sekunden nichts passiert. Startet die neue Version nicht, läuft die alte weiter.
 
 Beim Entwickeln gilt dafür:
 
