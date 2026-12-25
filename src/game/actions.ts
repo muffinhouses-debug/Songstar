@@ -1,7 +1,7 @@
 /* Connects the pure rules to sound, music and rendering. The UI calls only these. */
 import { ensureCtx } from '../audio/context';
 import { isRevealed } from '../audio/level';
-import { isCurrent, playMystery, position, resetAudio, stopAudio, syncLevel } from '../audio/player';
+import { isCurrent, playMystery, position, resetAudio, sourceOf, stopAudio, syncLevel } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
 import { keep } from '../live/keep';
@@ -232,9 +232,18 @@ export const showEndTab = (tab: 'podium' | 'stats', player: number | null = null
 });
 
 /* ===== settings, also during a game ===== */
-export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic'>(key: K, value: State[K]) {
+export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic' | 'target' | 'chips0' | 'cost' | 'src' | 'play'>(key: K, value: State[K]) {
   update(() => (S[key] = value));
   saveSettings(S);
+}
+
+export function setPlay(play: State['play']) {
+  /* browsers only let a streaming player start after a click */
+  if (play === 'game') activate();
+  setSetting('play', play);
+  /* the current song moves to the phone or another tab */
+  const song = S.mystery === null ? undefined : S.pool[S.mystery];
+  if (song && !sourceOf(song)) stopAudio();
 }
 
 export function setRevealMusic(level: number) {

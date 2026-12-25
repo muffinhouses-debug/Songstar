@@ -1,9 +1,11 @@
 /* Settings that can also be changed during a game, and the dialog that shows them there. */
 import type { ComponentChildren } from 'preact';
-import { setRevealMusic, setSetting, setSound } from '../game/actions';
+import { setPlay, setRevealMusic, setSetting, setSound } from '../game/actions';
+import { chipTxt } from '../lib/util';
 import { apple } from '../services/apple';
 import { spotify } from '../services/spotify';
 import { S } from '../store';
+import type { State } from '../types';
 import { Button, Segmented } from './ui';
 
 export const Label = ({ children }: { children: ComponentChildren }) => (
@@ -11,8 +13,12 @@ export const Label = ({ children }: { children: ComponentChildren }) => (
 );
 export const Note = ({ children }: { children: ComponentChildren }) => <p class="mt-2 text-sm opacity-85">{children}</p>;
 
-const hasLocal = () => S.decks.some((d) => d.on && d.local);
-const playsHere = () => hasLocal() || (S.play === 'game' && (spotify.status.connected || apple.status.connected));
+const isRunning = () => S.phase !== 'setup' && S.phase !== 'select';
+/* a resumed game keeps its own songs, whatever is selected in the setup */
+const hasLocal = () => (isRunning() ? S.pool.some((s) => s.f) : S.decks.some((d) => d.on && d.local));
+const hasOther = () => (isRunning() ? S.pool.some((s) => !s.f) : S.decks.some((d) => d.on && !d.local));
+const connected = () => spotify.status.connected || apple.status.connected;
+const playsHere = () => hasLocal() || (S.play === 'game' && connected());
 
 const FX_NOTES = {
   normal: 'Die Songs laufen ganz normal.',
@@ -21,6 +27,44 @@ const FX_NOTES = {
   down: 'Langsamer und tiefer, wie in Zeitlupe.',
   mix: 'Jede Karte bekommt zufällig rückwärts, hoch oder tief.',
 };
+
+/** The rules of the timeline game. */
+export function RuleSettings() {
+  const full = (S.phase === 'play' || S.phase === 'reveal') && S.players.some((p) => p.cards.length >= S.target);
+  return (
+    <>
+      <Label>Karten zum Sieg</Label>
+      <Segmented options={[5, 7, 10].map((v) => [v, `${v} Karten`])} value={S.target} onPick={(v) => setSetting('target', v)} />
+      {full && <Note>So viele Karten hat schon jemand: Das Spiel endet nach diesem Song.</Note>}
+      <Label>Chips</Label>
+      <Segmented options={[0, 1, 2, 3].map((v) => [v, `${v} am Start`])} value={S.chips0} onPick={(v) => setSetting('chips0', v)} />
+      {/* chips are handed out when a game starts */ isRunning() && <Note>Die Chips am Start gelten ab der nächsten Runde.</Note>}
+      <Segmented class="mt-1.5" options={[1, 2, 3].map((v) => [v, `Karte für ${chipTxt(v)}`])} value={S.cost} onPick={(v) => setSetting('cost', v)} />
+      <Note>Chips gibt es für richtig genannte Titel und Interpreten. Einlösen: Song überspringen für 1 Chip, die Karte direkt holen (sie landet automatisch an der richtigen Stelle), oder Hitster! rufen für 1 Chip, wenn ihr glaubt, dass jemand falsch liegt.</Note>
+    </>
+  );
+}
+
+const playOptions = (inGame: boolean): [State['play'], string][] => {
+  const external: [State['play'], string][] = [['qr', 'QR-Code fürs Handy'], ['pc', 'Direkt am PC']];
+  return inGame ? [['game', 'Im Spiel'], ...external] : external;
+};
+
+/** Where songs without a file of their own are played. */
+export function PlaybackSettings() {
+  if (!hasOther()) return null;
+  const inGame = connected();
+  const app = S.src === 'youtube' ? 'YouTube' : 'Spotify';
+  return (
+    <>
+      <Label>Abspielen über</Label>
+      <Segmented options={[['spotify', 'Spotify'], ['youtube', 'YouTube']]} value={S.src} onPick={(v) => setSetting('src', v)} />
+      <Label>Abspielen mit</Label>
+      <Segmented options={playOptions(inGame)} value={!inGame && S.play === 'game' ? 'qr' : S.play} onPick={setPlay} />
+      <Note>{S.play === 'game' && inGame ? 'Die Songs laufen verdeckt direkt hier im Spiel. Wo das nicht geht, erscheint ein QR-Code.' : S.play !== 'pc' ? `Die Karte zeigt einen QR-Code. Mit dem Handy scannen, der Song öffnet sich in ${app}.` : `Ein Klick öffnet den Song in ${app}. Am besten klickt jemand anderes, denn ${app} zeigt den Titel an.`}</Note>
+    </>
+  );
+}
 
 export function SongSettings() {
   return (
@@ -74,6 +118,8 @@ export function SettingsDialog() {
     >
       <div class="p-[clamp(16px,3vw,28px)]">
         <h2 id="settings-title" class="mb-4 text-[28px]">Einstellungen</h2>
+        {S.mode === 'timeline' && <RuleSettings />}
+        <PlaybackSettings />
         <RevealSettings />
         <SongSettings />
         {playsHere() && <Note>Startstelle{hasLocal() && ' und Abspielmodus'} {hasLocal() ? 'gelten' : 'gilt'} ab dem nächsten Song.</Note>}
