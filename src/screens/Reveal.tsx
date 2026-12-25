@@ -125,7 +125,7 @@ export function Reveal() {
     : `${names} ${many ? 'haben' : 'hat'} Hitster! gerufen, lag${many ? 'en' : ''} aber auch daneben.`;
 
   const cards = thief ? `${thief.name} hat jetzt ${thief.cards.length} von ${S.target} Karten.`
-    : L.ok ? `${p.name} hat jetzt ${p.cards.length} von ${S.target} Karten${L.how === 'buy' ? ` (für ${chipTxt(S.cost)} geholt)` : ''}.` : '';
+    : L.ok ? `${p.name} hat jetzt ${p.cards.length} von ${S.target} Karten${L.how === 'buy' ? ` (für ${chipTxt(L.cost ?? S.cost)} geholt)` : ''}.` : '';
 
   return (
     <>

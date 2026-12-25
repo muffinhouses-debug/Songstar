@@ -178,7 +178,7 @@ export const GAME = {
     p.chips -= S.cost;
     const song = S.mystery!;
     p.cards.splice(insertAt(S, p.cards, S.pool[song].y), 0, song);
-    S.last = { id: song, ok: true, how: 'buy' };
+    S.last = { id: song, ok: true, how: 'buy', cost: S.cost };
     S.log?.push({ p: S.cur, song, how: 'buy', ok: true });
     S.earned = false;
     S.phase = 'reveal';

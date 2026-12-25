@@ -60,6 +60,8 @@ export interface LastReveal {
   how: 'guess' | 'buy';
   chal?: Challenge[];
   thief?: number | null;
+  /** Chips paid; the price can change afterwards. */
+  cost?: number;
 }
 
 /** One turn, kept for the statistics and the saved game. Drawing cards has no players, `p` is -1 there. */

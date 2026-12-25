@@ -98,7 +98,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Spielernamen und Ergebnisse:** Bei der Charakterwahl lassen sich Namen aus früheren Spielen übernehmen, mit dem Stick (hoch/runter) oder über die Pfeile neben dem Namen. Neue Namen tippt man ein. „Ergebnisse der Spieler“ im Setup zählt pro Name Spiele, Siege und Trefferquote zusammen; Groß- und Kleinschreibung ist egal. In einem Spiel darf jeder Name nur einmal vorkommen.
 - **Alle Lieder oder nur neue:** Vor jedem Spiel, auch vor „Nochmal spielen“, wählbar. „Nur neue“ lässt alle Lieder weg, die in einem gespeicherten Spiel liefen, auch übersprungene. Die offen ausgeteilten Startkarten zählen nicht als gespielt.
 - **Leiser beim Reden:** Nach dem Aufdecken wird die Musik im Spiel leiser, bis der nächste Song kommt. Wie leise, ist einstellbar, von „Gleich laut“ bis „Pause“.
-- **Einstellungen im Spiel:** Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern.
+- **Einstellungen im Spiel:** Siegkarten, Chips, Abspielweg, Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern. Nur die Spielart und die Songauswahl stehen mit dem Spielstart fest.
 - **Spiel fortsetzen:** Nach dem Neuladen oder Schließen des Tabs bietet das Setup das letzte Spiel an und setzt es an derselben Stelle fort, auch im Song. Eigene Musikdateien müssen vorher noch einmal ausgewählt werden.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
