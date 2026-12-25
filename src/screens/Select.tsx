@@ -3,7 +3,7 @@ import { Figure } from '../characters/Figure';
 import { CHARS, charName } from '../characters/chars';
 import { HudButtons } from '../components/GameStage';
 import { Button, PlayIcon } from '../components/ui';
-import { addPlayer, editPlayer, focusPlayer, isTaken, newGame, pickChar, removePlayer, setReady, update } from '../game/actions';
+import { addPlayer, editPlayer, focusPlayer, isTaken, newGame, pickChar, removePlayer, setAllReady, setReady, update } from '../game/actions';
 import { FaceButton, gripName, MouseIcon, PadIcon, TurnHint } from '../components/PadIcon';
 import { choosers } from '../input/commands';
 import { turnGrip } from '../input/joycon';
@@ -162,7 +162,11 @@ export function Select() {
           </div>
           <div class="flex flex-none items-center justify-end gap-3 tall:flex-col tall:items-stretch tall:gap-1">
             {pool < need && <p class="m-0 text-sm leading-tight opacity-85 not-wide:text-xs">Für {S.roster.length} Personen braucht ihr mindestens {need} Songs mit Jahr, gewählt sind {pool}.</p>}
-            <Button size="lg" class="flex-none not-wide:min-h-11! not-wide:text-[15px]!" disabled={!all || pool < need} onClick={() => newGame(false)}><PlayIcon />{all ? "Los geht's!" : 'Alle auf „Bereit“ setzen'}{all && pads.length > 0 && <span class="ml-1 flex items-center gap-1.5">P{masterSeat() + 1}<FaceButton press="accept" label="starten" mono cls="size-7 flex-none not-wide:size-6" /></span>}</Button>
+            {/* one button for both steps, so the second click of a double click must not start the game */}
+            <Button size="lg" variant={all ? 'lime' : 'white'} class="flex-none not-wide:min-h-11! not-wide:text-[15px]!" disabled={all && pool < need} onClick={(e) => (!all ? setAllReady() : e.detail < 2 && newGame(false))}>
+              {all ? <><PlayIcon />Los geht's!</> : 'Alle auf „Bereit“ setzen'}
+              {all && pads.length > 0 && <span class="ml-1 flex items-center gap-1.5">P{masterSeat() + 1}<FaceButton press="accept" label="starten" mono cls="size-7 flex-none not-wide:size-6" /></span>}
+            </Button>
           </div>
         </div>
       </section>

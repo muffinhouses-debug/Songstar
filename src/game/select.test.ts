@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { S } from '../store';
-import { pickChar, setReady } from './actions';
+import { pickChar, setAllReady, setReady } from './actions';
 
 /* the real player needs a browser */
 vi.mock('../audio/player', () => ({ syncLevel: () => {} }));
@@ -34,5 +34,12 @@ describe('character select', () => {
   it('moves the mouse on once its player is ready', () => {
     setReady(0, true);
     expect(S.sel!.i).toBe(1);
+  });
+
+  it('gets everyone ready at once and keeps the characters', () => {
+    setReady(1, true);
+    setAllReady();
+    expect(S.sel!.ready).toEqual([true, true]);
+    expect(chars()).toEqual(['disco', 'dj']);
   });
 });
