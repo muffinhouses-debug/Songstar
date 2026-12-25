@@ -3,6 +3,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { toSetup } from '../game/actions';
 import { fitStage } from '../lib/fit';
+import { openOrder } from '../input/order';
+import { padSignal, pads } from '../input/pads';
 import { openSettings } from './Settings';
 
 export function GameStage({ children }: { children: ComponentChildren }) {
@@ -52,8 +54,19 @@ function FullscreenButton() {
   );
 }
 
+function OrderButton() {
+  padSignal.useSubscribe();
+  if (!pads.length) return null;
+  return (
+    <button class={HUD_BUTTON} aria-label="Controller anordnen" title="Controller anordnen" onClick={openOrder}>
+      <Icon d="M7.5 7h9a4.5 4.5 0 0 1 4.4 3.6l1 5a2.2 2.2 0 0 1-4 1.6L16 14.5H8l-1.9 2.7a2.2 2.2 0 0 1-4-1.6l1-5A4.5 4.5 0 0 1 7.5 7zM8 9.3v3M6.5 10.8h3M16 10.8h.01" />
+    </button>
+  );
+}
+
 export const HudButtons = () => (
   <div class="flex flex-none gap-1.5">
+    <OrderButton />
     <button class={HUD_BUTTON} aria-label="Einstellungen" title="Einstellungen" onClick={openSettings}><Icon d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" /></button>
     <FullscreenButton />
     <button class={HUD_BUTTON} aria-label="Zum Setup" title="Zum Setup" onClick={toSetup}><Icon d="M6 6l12 12M18 6L6 18" /></button>

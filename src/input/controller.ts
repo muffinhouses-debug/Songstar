@@ -10,6 +10,7 @@ import { command, isCall, type Command } from './commands';
 import { initGamepads } from './gamepad';
 import { cues } from './haptics';
 import { initJoycons, turnGrip } from './joycon';
+import { orderOpen, orderPress } from './order';
 import { listeners, masterSeat, pads, rumble } from './pads';
 
 function cycle(player: number, dir: 1 | -1) {
@@ -60,6 +61,11 @@ export function initControllers() {
 
 export function startControllers() {
   listeners.add((seat, button, held) => {
+    if (orderOpen()) {
+      const to = orderPress(seat, button, held);
+      if (to !== null) sfx('here', to);
+      return;
+    }
     const c = command(S, seat, button, held, seat === masterSeat());
     if (c?.kind === 'play') {
       /* a long press to spend chips without having enough */

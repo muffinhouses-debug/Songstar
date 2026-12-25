@@ -44,7 +44,7 @@ const ACCEPT: Button = 'east';
 const DECLINE: Button = 'south';
 /** Buttons that call HITSTER! during play. */
 export const isCall = (b: Button) => b === 'north' || isShoulder(b);
-const isShoulder = (b: Button) => b === 'shoulder' || b === 'sl' || b === 'sr';
+export const isShoulder = (b: Button) => b === 'shoulder' || b === 'sl' || b === 'sr';
 
 /** `me` is the player the controller belongs to; with more controllers than players the last ones have nobody.
     What is nobody's turn (start, again, music, the shared cards of draw mode) is up to the `master`, player 1. */

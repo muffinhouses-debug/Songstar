@@ -1,7 +1,7 @@
 /* All connected controllers, whatever they are: presses, long presses, stick steps and seats. */
 import { createSignal } from '../store';
 import { PATTERNS, type Feel, type Pulse } from './haptics';
-import { claimSeat, resetSeats } from './seats';
+import { claimSeat, resetSeats, swapSeats } from './seats';
 
 export type Button = 'south' | 'east' | 'north' | 'west' | 'start' | 'sl' | 'sr' | 'shoulder' | 'left' | 'right' | 'up' | 'down';
 
@@ -134,6 +134,16 @@ export function vibrate(pad: Pad, feel: Feel, pitch = 1) {
 export function rumble(seat: number, feel: Feel, pitch = 1) {
   const pad = pads.find((p) => p.seat === seat);
   if (pad) vibrate(pad, feel, pitch);
+}
+
+/** Lets two players trade controllers; one of them may have none. */
+export function swapPads(a: number, b: number) {
+  if (a === b) return;
+  swapSeats(a, b);
+  for (const p of pads) p.seat = p.seat === a ? b : p.seat === b ? a : p.seat;
+  pads.sort((x, y) => x.seat - y.seat);
+  lights();
+  padSignal.emit();
 }
 
 /** Numbers the connected controllers anew, for when other people or controllers join. */
