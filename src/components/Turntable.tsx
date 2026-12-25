@@ -1,5 +1,5 @@
 /* The spinning record player of the play screen. A turntable GIF can replace the drawing later. */
-import { curFx, isPlaying, sourceOf } from '../audio/player';
+import { curFx, duration, isPlaying, position, sourceOf } from '../audio/player';
 import { audioSignal } from '../audio/signal';
 import { FX_LABEL } from '../lib/util';
 import { S } from '../store';
@@ -7,12 +7,23 @@ import { FitSquare } from './GameStage';
 
 const GROOVES = [128, 116, 104, 92, 80, 68];
 
+/* Arm rotation in degrees: needle on the outermost groove, and just outside the label. */
+const ARM_START = 5;
+const ARM_END = 24;
+
+/** Share of the song that has played, 0 to 1; 0 while the length is unknown. */
+function progress() {
+  const share = position() / duration();
+  return isFinite(share) ? Math.min(1, Math.max(0, share)) : 0;
+}
+
 export function Turntable() {
   audioSignal.useSubscribe();
   const s = S.pool[S.mystery!];
   /* streamed elsewhere (QR code, link): the record turns anyway while the song is on */
   const on = sourceOf(s) ? isPlaying() : S.phase === 'play';
   const fx = s.f ? curFx() : 'normal';
+  const arm = ARM_START + (ARM_END - ARM_START) * progress();
   return (
     <FitSquare>
       <svg class={`block size-full overflow-visible ${on ? 'tt-on' : ''}`} viewBox="0 0 400 400" role="img" aria-label={on ? 'Plattenspieler, der Song läuft' : 'Plattenspieler, angehalten'}>
@@ -30,7 +41,7 @@ export function Turntable() {
           <circle cx="178" cy="196" r="5" fill="#10121a" />
         </g>
         <circle cx="352" cy="74" r="26" fill="#2a2f42" stroke="rgba(255,255,255,.18)" stroke-width="3" />
-        <g class="tt-arm">
+        <g class="tt-arm" style={{ '--arm': `${arm.toFixed(2)}deg` }}>
           <path d="M352 74 L352 220 L300 286" fill="none" stroke="#cfd5dd" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
           <rect x="283" y="278" width="34" height="22" rx="5" transform="rotate(-38 300 289)" fill="#cfd5dd" stroke="#10121a" stroke-width="3" />
           <circle cx="352" cy="74" r="12" fill="#cfd5dd" />
