@@ -166,8 +166,8 @@ export function Reveal() {
         <div class="flex flex-1 flex-col justify-center gap-3 not-wide:gap-2">
           {S.earned
             ? <Button variant="white" size="sm" disabled class="w-full">Chip gutgeschrieben</Button>
-            : <Button variant="ghost" size="sm" class="w-full leading-tight not-wide:px-2! not-wide:text-[13px]!" onClick={() => play('earn')}><i class="inline-block size-5 flex-none rounded-full border-3 border-dotted border-dark bg-lime" aria-hidden="true" />+1: Songname oder Interpret gewusst<PadHint press="left" label="Titel gewusst" by="next" /></Button>}
-          <Button size="lg" class="w-full not-wide:min-h-12! not-wide:text-base!" onClick={() => play('next')}><span class="truncate">{isOver(S) ? 'Zur Siegerehrung' : `Weiter: ${next.name}`}</span><PadHint press="accept" label="weiter" by="next" /></Button>
+            : <Button variant="ghost" size="sm" class="w-full leading-tight not-wide:px-2! not-wide:text-[13px]!" onClick={() => play('earn')}><i class="inline-block size-5 flex-none rounded-full border-3 border-dotted border-dark bg-lime" aria-hidden="true" />+1: Songname oder Interpret gewusst<PadHint press="left" label="Titel gewusst" by="next" big colored /></Button>}
+          <Button size="lg" class="w-full not-wide:min-h-12! not-wide:text-base!" onClick={() => play('next')}><span class="truncate">{isOver(S) ? 'Zur Siegerehrung' : `Weiter: ${next.name}`}</span><PadHint press="accept" label="weiter" by="next" big /></Button>
         </div>
       </section>
     </>
