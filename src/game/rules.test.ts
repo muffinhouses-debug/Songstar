@@ -14,7 +14,7 @@ function game(over: Partial<State> = {}): State {
       { name: 'A', char: 'disco', cards: [1], chips: 2 },
       { name: 'B', char: 'dj', cards: [2], chips: 2 },
     ],
-    deck: [4], cur: 0, mystery: 0, slot: null, locked: false, callUntil: 0, chal: [], placing: null, target: 7, cost: 1,
+    deck: [4], cur: 0, mystery: 0, slot: null, locked: false, callUntil: 0, chal: [], placing: null, target: 7,
     phase: 'play', earned: false, last: null,
     ...over,
   } as State;
@@ -36,7 +36,7 @@ describe('time to call HITSTER!', () => {
     expect(S.phase).toBe('play');
     expect(S.callUntil).toBeGreaterThan(Date.now() + CALL_MS - 1000);
     /* the login is final */
-    for (const r of [GAME.slot(S, 0), GAME.peek(S, 0), GAME.buy(S), GAME.skip(S), GAME.lock(S)]) expect(r).toBeNull();
+    for (const r of [GAME.slot(S, 0), GAME.peek(S, 0), GAME.skip(S), GAME.lock(S)]) expect(r).toBeNull();
   });
 
   it('stops for a call and starts again once the gap is picked', () => {
@@ -128,12 +128,6 @@ describe('lock', () => {
 });
 
 describe('chips', () => {
-  it('buys a card into the right place', () => {
-    const S = game({ mystery: 4 });
-    expect(GAME.buy(S)).toMatchObject({ ok: true });
-    expect(S.players[0]).toMatchObject({ cards: [1, 4], chips: 1 });
-  });
-
   it('does not allow HITSTER! without a chip or for the active player', () => {
     const S = game();
     GAME.slot(S, 0);
@@ -181,7 +175,7 @@ describe('browsing and the game log', () => {
     expect([S.slot, S.peek]).toEqual([0, null]);
   });
 
-  it('logs guesses, HITSTER! calls, bought and skipped cards and named titles', () => {
+  it('logs guesses, HITSTER! calls, skipped cards and named titles', () => {
     const S = game({ mystery: 4, log: [] });
     GAME.slot(S, 0);
     GAME.lock(S);
@@ -191,7 +185,6 @@ describe('browsing and the game log', () => {
     expect(S.log).toEqual([{ p: 0, song: 4, how: 'guess', ok: false, chal: [{ pi: 1, ok: true }], thief: 1, earned: true }]);
     const T = game({ log: [] });
     GAME.skip(T);
-    GAME.buy(T);
-    expect(T.log!.map((e) => e.how)).toEqual(['skip', 'buy']);
+    expect(T.log!.map((e) => e.how)).toEqual(['skip']);
   });
 });

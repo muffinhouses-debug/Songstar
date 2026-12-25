@@ -12,7 +12,7 @@ function game(chips = [1, 1, 1, 0]): State {
   return {
     pool: [1980, 1990, 2000, 2010, 2020].map(song), deck: [4], cur: 0, mystery: 0, slot: null, locked: false, callUntil: 0,
     players: chips.map((n, i) => ({ name: 'ABCD'[i], char: '', cards: i ? [3] : [1, 2], chips: n })),
-    chal: [], placing: null, target: 7, cost: 1, phase: 'play', earned: false, last: null,
+    chal: [], placing: null, target: 7, phase: 'play', earned: false, last: null,
   } as unknown as State;
 }
 
@@ -37,11 +37,10 @@ describe('vibration', () => {
     expect(felt(S, 'next')).toEqual(['B turn']);
   });
 
-  it('gives the result right away when nobody can call, and for a bought card', () => {
+  it('gives the result right away when nobody can call', () => {
     const S = game([0, 0]);
     GAME.slot(S, 0);
     expect(felt(S, 'lock')).toEqual(['A tick', 'A win@800']);
-    expect(felt(game(), 'buy')).toEqual(['A win@800']);
   });
 
   it('celebrates only the winner', () => {

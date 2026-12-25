@@ -3,7 +3,6 @@ import type { ComponentChildren } from 'preact';
 import { openOrder } from '../input/order';
 import { padSignal, pads } from '../input/pads';
 import { addPlayer, canAddPlayer, removePlayer, setPlay, setRevealMusic, setSetting, setSound, toSetup } from '../game/actions';
-import { chipTxt } from '../lib/util';
 import { apple } from '../services/apple';
 import { spotify } from '../services/spotify';
 import { S } from '../store';
@@ -41,8 +40,7 @@ export function RuleSettings() {
       <Label>Chips</Label>
       <Segmented options={[0, 1, 2, 3].map((v) => [v, `${v} am Start`])} value={S.chips0} onPick={(v) => setSetting('chips0', v)} />
       {/* chips are handed out when a game starts */ isRunning() && <Note>Die Chips am Start gelten ab der nächsten Runde.</Note>}
-      <Segmented class="mt-1.5" options={[1, 2, 3].map((v) => [v, `Karte für ${chipTxt(v)}`])} value={S.cost} onPick={(v) => setSetting('cost', v)} />
-      <Note>Chips gibt es für richtig genannte Titel und Interpreten. Einlösen: Song überspringen für 1 Chip, die Karte direkt holen (sie landet automatisch an der richtigen Stelle), oder Hitster! rufen für 1 Chip, wenn ihr glaubt, dass jemand falsch liegt.</Note>
+      <Note>Chips gibt es für richtig genannte Titel und Interpreten. Einlösen: Song überspringen für 1 Chip oder Hitster! rufen für 1 Chip, wenn ihr glaubt, dass jemand falsch liegt.</Note>
     </>
   );
 }

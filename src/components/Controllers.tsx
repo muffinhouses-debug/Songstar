@@ -12,7 +12,7 @@ export const LEGEND: [string, string][] = [
   ['Rechte Taste', 'bestätigen, einloggen, weiter, bei der Charakterwahl: mitspielen'],
   ['Schultertasten oder obere Taste', 'Hitster! rufen'],
   ['Schultertasten', 'bei der Charakterwahl: zeigen, wer du bist'],
-  ['Linke Taste', 'Titel gewusst (+1 Chip), gehalten: Karte holen, bei der Charakterwahl: Zufall'],
+  ['Linke Taste', 'Titel gewusst (+1 Chip), bei der Charakterwahl: Zufall'],
   ['Untere Taste', 'gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen'],
   ['Plus / Minus, Menü', 'Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant; gehalten: Menü'],
 ];

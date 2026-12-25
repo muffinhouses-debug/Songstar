@@ -263,7 +263,7 @@ export const showEndTab = (tab: 'podium' | 'stats', player: number | null = null
 });
 
 /* ===== settings, also during a game ===== */
-export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic' | 'target' | 'chips0' | 'cost' | 'songPick' | 'src' | 'play'>(key: K, value: State[K]) {
+export function setSetting<K extends 'startAt' | 'fx' | 'sfx' | 'revealMusic' | 'target' | 'chips0' | 'songPick' | 'src' | 'play'>(key: K, value: State[K]) {
   update(() => (S[key] = value));
   saveSettings(S);
 }

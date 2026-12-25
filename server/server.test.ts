@@ -48,7 +48,7 @@ it('stores games, keeps the newest state and lists the songs played', async () =
   const game = {
     id: 'g1', start: 1, saved: 5, end: null, mode: 'timeline', target: 7, count: 1,
     players: [{ name: 'A', char: 'dj', chips: 0, cards: [0, 1] }],
-    stats: [{ turns: 1, right: 1, bought: 0, skipped: 0, named: 0, calls: 0, steals: 0, decades: { '90er': { right: 1, total: 1 } }, genres: {}, bestDecade: '90er', bestGenre: null }],
+    stats: [{ turns: 1, right: 1, skipped: 0, named: 0, calls: 0, steals: 0, decades: { '90er': { right: 1, total: 1 } }, genres: {}, bestDecade: '90er', bestGenre: null }],
     songs: [{ t: 'Played', a: 'X', y: 1990 }, { t: 'Dealt', a: 'X', y: 1980 }],
     log: [{ p: 0, song: 0, how: 'guess', ok: true }],
   };

@@ -105,7 +105,7 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
   }
   if (!active) return null;
   /* spending chips needs a long press, so nobody does it by accident */
-  if (held) return button === 'west' ? { kind: 'play', act: 'buy' } : button === DECLINE ? { kind: 'play', act: 'skip' } : null;
+  if (held) return button === DECLINE ? { kind: 'play', act: 'skip' } : null;
   if (dir) return browse(S, dir);
   return button === ACCEPT && S.slot !== null && !S.locked ? { kind: 'play', act: 'lock' } : null;
 }
