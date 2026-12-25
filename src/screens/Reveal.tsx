@@ -50,7 +50,7 @@ function Reactor({ pi, mood, label, ok }: { pi: number; mood: 'cheer' | 'sad'; l
       <div class="flex h-full flex-col items-center px-[4cqw] py-[3cqh]">
         <div class={`pop flex-none font-display text-[clamp(6px,min(12cqw,17cqh),44px)] leading-tight whitespace-nowrap ${ok ? 'text-lime' : 'text-pink'}`}>{label}</div>
         <div class="grid min-h-0 w-full flex-1 place-items-center [container-type:size]">
-          <div class="figbox relative h-[min(100cqh,99cqw)] w-[min(90cqw,90cqh)]"><Figure id={o.char} mode={mood} /></div>
+          <div class="figbox relative h-[min(100cqh,99cqw)] w-[min(90cqw,90cqh)]"><Figure id={o.char} mode={mood} bg /></div>
         </div>
         <b class="flex max-w-full flex-none items-center gap-1.5 text-[clamp(10px,min(8cqw,12cqh),20px)] leading-tight">
           <span class="flex-none rounded bg-(--pc) px-1 font-display text-[.8em] text-dark">P{pi + 1}</span>

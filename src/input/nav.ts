@@ -1,7 +1,7 @@
 /* Moves through buttons on screens and dialogs that are made for the mouse, like a TV menu: the stick moves the
    frame, the right button presses, the bottom one goes back. */
 import { settingsDialog } from '../components/Settings';
-import { showEndTab } from '../game/actions';
+import { showEndTab, toSetup } from '../game/actions';
 import { S } from '../store';
 import type { Button } from './pads';
 
@@ -13,7 +13,7 @@ type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 export function navRoot(): HTMLElement | null {
   const dialog = settingsDialog();
   if (dialog?.open) return dialog;
-  return S.phase === 'end' || (S.phase === 'draw' && S.mystery === null) ? document.querySelector('main') : null;
+  return S.phase === 'end' || S.phase === 'lobby' || (S.phase === 'draw' && S.mystery === null) ? document.querySelector('main') : null;
 }
 
 const targets = (root: HTMLElement) =>
@@ -73,5 +73,6 @@ export function navPress(root: HTMLElement, button: Button, held: boolean): 'don
   }
   if (inDialog && (button === 'south' || (button === 'start' && held))) root.close();
   else if (button === 'south' && !held && S.phase === 'end' && S.endTab === 'stats') showEndTab('podium');
+  else if (button === 'south' && !held && S.phase === 'lobby') toSetup();
   return inDialog || button === 'south' ? 'done' : null;
 }

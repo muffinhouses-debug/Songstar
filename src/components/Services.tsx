@@ -19,7 +19,7 @@ function Picker({ name, playlists, onPick }: { name: string; playlists: Playlist
   );
 }
 
-function LinkField({ label, onLink }: { label: string; onLink: (v: string) => boolean }) {
+export function LinkField({ label, onLink }: { label: string; onLink: (v: string) => boolean }) {
   const [value, setValue] = useState('');
   const [wrong, setWrong] = useState(false);
   return (
@@ -38,7 +38,7 @@ function LinkField({ label, onLink }: { label: string; onLink: (v: string) => bo
   );
 }
 
-const Status = ({ busy, error }: { busy: boolean; error: string }) => (
+export const Status = ({ busy, error }: { busy: boolean; error: string }) => (
   <>
     {busy && <p class="m-0 text-sm opacity-85" role="status">Lädt …</p>}
     {error && <p class="m-0 rounded-[14px] bg-white px-3.5 py-2.5 font-semibold text-dark" role="alert">{error}</p>}

@@ -179,6 +179,13 @@ describe('commands', () => {
     expect(command({ ...placing, cursor: 1 }, 1, 'east', false)).toEqual({ kind: 'play', act: 'slot', i: 1 });
   });
 
+  it('leaves the game settings to the menu navigation, apart from the menu itself', () => {
+    const lobby = game({ phase: 'lobby' });
+    for (const button of ['east', 'south', 'west', 'north', 'left', 'right', 'up', 'down', 'shoulder', 'start'] as const)
+      for (const seat of [0, 1]) expect(command(lobby, seat, button, false)).toBeNull();
+    expect(command(lobby, 0, 'start', true)).toEqual({ kind: 'menu' });
+  });
+
   it('calls HITSTER! with every shoulder button, and nothing else', () => {
     for (const button of ['sl', 'sr', 'shoulder'] as const) {
       expect(command(game({ slot: 0, locked: true }), 1, button, false)).toEqual({ kind: 'play', act: 'hitster', i: 1 });

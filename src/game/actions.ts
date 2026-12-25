@@ -44,7 +44,7 @@ const save = () => saveGame(S, (isCurrent() && position()) || undefined);
 /** Takes over a game that is already running, after an update. */
 export function startGame(signal: AbortSignal) {
   /* begun under a version that did not record games */
-  if (S.phase !== 'setup' && S.phase !== 'select') S.game ??= gameId();
+  if (S.phase !== 'setup' && S.phase !== 'lobby' && S.phase !== 'select') S.game ??= gameId();
   clearFlags();
   syncCallTimer();
   signal.addEventListener('abort', () => clearTimeout(callTimer));
@@ -57,8 +57,8 @@ export function update(change: () => void) {
   moved.at = Date.now();
   clearFlags();
   change();
-  if (S.phase === 'setup' || S.phase === 'end') stopAudio();
-  if (S.phase === 'setup') saveSettings(S);
+  if (S.phase === 'setup' || S.phase === 'lobby' || S.phase === 'end') stopAudio();
+  if (S.phase === 'setup' || S.phase === 'lobby') saveSettings(S);
   syncLevel();
   syncCallTimer();
   save();
@@ -140,6 +140,27 @@ export function toSetup() {
   save();
   update(() => (S.phase = 'setup'));
   toTop();
+}
+
+/** The game settings: playlists, players, rules, then on to the character select. */
+export function openLobby() {
+  update(() => (S.phase = 'lobby'));
+  toTop();
+}
+
+/** "Start!" in the game settings; the timeline game goes on to the character select first. */
+export function startFromLobby() {
+  if (songPool(S).length < songsNeeded(S)) return false;
+  if (S.mode === 'timeline') openSelect(0);
+  else newGame(false);
+  return true;
+}
+
+/** Adds or removes players at the end until there are n. */
+export function setPlayerCount(n: number) {
+  while (S.roster.length < n && canAddPlayer()) addPlayer(false);
+  while (S.roster.length > Math.max(2, n)) removePlayer(S.roster.length - 1);
+  saveSettings(S);
 }
 
 /* ===== character select ===== */

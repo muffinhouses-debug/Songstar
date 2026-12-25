@@ -2,8 +2,7 @@ import { importAudio } from '../audio/import';
 import { Avatar } from '../characters/Figure';
 import { CHARS, charName, IMAGE_KINDS, workshopImages } from '../characters/chars';
 import { Button, Details, Panel, PlayIcon, Segmented, UploadIcon } from '../components/ui';
-import { importCSVFiles, newGame, openSelect, removeDeck, toggleDeck, update } from '../game/actions';
-import { songPool, songsNeeded } from '../game/rules';
+import { importCSVFiles, openLobby, removeDeck, toggleDeck, update } from '../game/actions';
 import { History } from '../components/History';
 import { SongChoice } from '../components/SongChoice';
 import { Services } from '../components/Services';
@@ -170,28 +169,12 @@ function Workshop() {
   );
 }
 
+/** The way into a game: the game settings choose the playlists and rules, then the players. */
 function StartButton() {
-  const pool = songPool(S);
-  const fewNew = S.songPick === 'new' && songPool(S, 'all').length > pool.length;
-  const miss = S.decks.filter((d) => d.on).reduce((x, d) => x + d.songs.filter((s) => !s.y).length, 0);
-  const timeline = S.mode === 'timeline';
-  const need = songsNeeded(S);
-  const disabled = pool.length < need;
-  const notes: string[] = [];
-  /* SongChoice explains it when only the new songs are too few */
-  if (disabled && !fewNew)
-    notes.push(pool.length
-      ? `Für ${timeline ? S.roster.length + ' Personen mit Zeitleiste' : 'das Spiel'} braucht ihr mindestens ${need} Songs mit Jahr.`
-      : 'Wähl oben Songs oder einen Kartenstapel aus.');
-  if (yearStatus.open) notes.push(`Die Jahre von ${yearStatus.open} Songs werden noch geprüft.`);
-  if (miss) notes.push(miss + ' Songs ohne Jahr werden ausgelassen, bis du es in der Songliste einträgst.');
   return (
-    <>
-      <Button id="startbtn" class="mt-[22px] w-full" disabled={disabled} onClick={() => (timeline ? openSelect(0) : newGame(false))}>
-        <PlayIcon />{timeline ? 'Weiter zur Spielerauswahl · ' : 'Spiel starten · '}{pool.length} Songs
-      </Button>
-      {notes.length > 0 && <Note>{notes.join(' ')}</Note>}
-    </>
+    <Button id="startbtn" class="mt-[22px] w-full" onClick={openLobby}>
+      <PlayIcon />Spielen
+    </Button>
   );
 }
 
