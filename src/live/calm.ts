@@ -8,6 +8,8 @@ import { spotify } from '../services/spotify';
 import { S } from '../store';
 
 const PAUSE_MS = 3000;
+/* A field keeps the focus long after someone has finished with it, so it only holds an update back for a while. */
+const TYPING_MS = 30_000;
 let touched = 0;
 /** The file dialog is open; its answer goes to the input it was opened from. */
 let picking = false;
@@ -25,8 +27,8 @@ export function watchInput(signal: AbortSignal) {
 const typing = () => !!document.activeElement?.matches('input:not([type=range], [type=checkbox], [type=radio], [type=file]), textarea, select');
 
 export const isCalm = () =>
-  Date.now() - Math.max(touched, lastMove()) > PAUSE_MS
-  && !picking && !typing() && !settingsOpen() && !orderOpen()
+  Date.now() - Math.max(touched, lastMove()) > (typing() ? TYPING_MS : PAUSE_MS)
+  && !picking && !settingsOpen() && !orderOpen()
   && !pads.some((p) => p.held.size)
   && !spotify.status.busy && !apple.status.busy
   /* a running countdown, a song being prepared, the draw for the turn order, and the award ceremony, which would start over */

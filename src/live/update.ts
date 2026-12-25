@@ -73,7 +73,8 @@ async function loadSheets(css: string[]) {
 async function loadScript(js: string) {
   if (live.versions[js]) return;
   /* while the server is being replaced, the old one may answer and not have the file yet */
-  const res = await fetch(js);
+  /* past the browser cache, which may have kept a "not found" from that moment; this also replaces it for the import */
+  const res = await fetch(js, { cache: 'reload' });
   if (!res.ok || !res.headers.get('content-type')?.includes('javascript')) throw new Error('not there yet');
   await import(/* @vite-ignore */ js);
 }
