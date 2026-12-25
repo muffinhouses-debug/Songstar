@@ -6,7 +6,7 @@ import { startGame } from './game/actions';
 import { initControllers, startControllers } from './input/controller';
 import { mergeFixes, withFix } from './lib/storage';
 import { isCalm, watchInput } from './live/calm';
-import { keep } from './live/keep';
+import { boot } from './live/boot';
 import { launch, watchForUpdates } from './live/update';
 import { ControllerTest } from './screens/ControllerTest';
 import { apple } from './services/apple';
@@ -17,7 +17,6 @@ import { S, emit } from './store';
 import './styles/app.css';
 
 const root = document.getElementById('app')!;
-const boot = keep('boot', () => ({ begun: false, done: false }));
 
 async function connectServices() {
   /* corrections made on other devices */
@@ -60,7 +59,10 @@ launch((signal) => {
     spotify.start(signal);
     if (!boot.begun) {
       boot.begun = true;
-      void connectServices().finally(() => (boot.done = true));
+      void connectServices().finally(() => {
+        boot.done = true;
+        emit();
+      });
     }
     /* goes on with a check that a reload or an update interrupted */
     void syncYears();

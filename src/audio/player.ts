@@ -53,14 +53,15 @@ export const isPlaying = () => (local.hasCard() ? !au.paused : isCurrent() && !!
 export const position = () => (local.hasCard() ? au.currentTime : isCurrent() ? stream()!.time() : 0);
 export const duration = () => (local.hasCard() ? au.duration : isCurrent() ? stream()!.duration() : NaN);
 
-export async function playId(id: number, fx?: Fx) {
+/** Plays a song from `at` (seconds), or from where the settings say. */
+export async function playId(id: number, fx?: Fx, at?: number) {
   const s = S.pool[id];
   const source = s && sourceOf(s);
   S.perr = '';
   if (source === 'file' || !source) {
     stream()?.pause();
     M.source = null;
-    if (source) await local.playId(id, fx);
+    if (source) await local.playId(id, fx, at);
     return;
   }
   local.reset();
@@ -72,7 +73,7 @@ export async function playId(id: number, fx?: Fx) {
     const engine = engines[source];
     await engine.resolve(s);
     if (M.id !== id || M.source !== source) return;
-    await engine.play(s, startPosition(s.dur || 0));
+    await engine.play(s, at ?? startPosition(s.dur || 0));
   } catch (e) {
     if (M.id !== id) return;
     S.aerr = true;
@@ -114,9 +115,9 @@ export function resetAudio() {
 }
 
 /** Starts the hidden card if the game can play it itself. */
-export function playMystery() {
+export function playMystery(at?: number) {
   const s = card();
-  if (s && sourceOf(s)) playId(S.mystery!);
+  if (s && sourceOf(s)) playId(S.mystery!, undefined, at);
   else stopAudio();
 }
 
