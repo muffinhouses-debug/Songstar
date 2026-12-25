@@ -8,6 +8,7 @@ import { History } from '../components/History';
 import { SongChoice } from '../components/SongChoice';
 import { Services } from '../components/Services';
 import { Label, Note, RevealSettings, SongSettings } from '../components/Settings';
+import { ResumeGame } from '../components/ResumeGame';
 import { Controllers } from '../components/Controllers';
 import { spotify } from '../services/spotify';
 import { apple } from '../services/apple';
@@ -251,6 +252,7 @@ export function Setup() {
       <div>
         <h1 class="mb-2.5 text-[clamp(34px,5.5vw,54px)]">Hitster mit deiner Musik</h1>
         <p class="mb-4 max-w-[60ch]">Lade deine Musikdateien, wählt eure Charaktere und los. Die Songs laufen gemischt und verdeckt, Jahr, Titel und Interpret siehst du erst beim Aufdecken.</p>
+        <ResumeGame />
         <SongSources />
         <History />
       </div>

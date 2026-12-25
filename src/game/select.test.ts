@@ -4,7 +4,7 @@ import { addPad, pads, removePad } from '../input/pads';
 import { pickChar, removePlayer, setAllReady, setReady } from './actions';
 
 /* the real player needs a browser */
-vi.mock('../audio/player', () => ({ syncLevel: () => {} }));
+vi.mock('../audio/player', () => ({ isCurrent: () => false, position: () => 0, syncLevel: () => {} }));
 
 describe('character select', () => {
   beforeEach(() => {

@@ -1,20 +1,23 @@
 /* Saves every game on the server. What the server has not confirmed yet waits in this browser,
    so nothing is lost without a connection. */
+import { keep } from '../live/keep';
 import { nameKey, people } from '../lib/people';
 import { gameRecord, summary } from '../lib/record';
 import { songKey } from '../lib/songKey';
 import { S, emit } from '../store';
 import type { GameRecord, GameSummary } from '../types';
 
-const PREFIX = 'songstar-game-';
-const games = new Map<string, GameSummary>();
-const unsent = new Map<string, GameRecord>();
+const PREFIX = 'songstar-history-';
+/* shared with later versions of the page (see live/keep.ts) */
+const games = keep('history-games', () => new Map<string, GameSummary>());
+const unsent = keep('history-unsent', () => new Map<string, GameRecord>());
+const M = keep('history', () => ({ sending: false }));
 
 /** All saved games, the latest first. */
 export const history = () => [...games.values()].sort((a, b) => b.start - a.start);
 
 /** Names typed in since the page was loaded; stepping through the names must not lose them. */
-const typed = new Set<string>();
+const typed = keep('history-names', () => new Set<string>());
 export const rememberName = (name: string) => void (name.trim() && typed.add(name.trim()));
 
 /** Names from earlier games that nobody else has right now, in alphabetical order. */
@@ -34,7 +37,7 @@ function note(g: GameRecord) {
 }
 
 /** Saves the current state of the running game; called whenever its result changed. */
-export function saveGame() {
+export function recordGame() {
   const g = gameRecord(S);
   if (!g) return;
   note(g);
@@ -47,11 +50,9 @@ export function saveGame() {
   void send();
 }
 
-let sending = false;
-
 async function send() {
-  if (sending) return;
-  sending = true;
+  if (M.sending) return;
+  M.sending = true;
   const refused = new Set<string>();
   try {
     for (;;) {
@@ -72,7 +73,7 @@ async function send() {
   } catch {
     /* offline: the next song, the next visit or being online again tries once more */
   } finally {
-    sending = false;
+    M.sending = false;
   }
 }
 
@@ -89,10 +90,11 @@ function loadUnsent() {
   }
 }
 
-export async function loadHistory() {
+/** Every version of the page does this for itself, so an update from one without a history fills it too. */
+export async function loadHistory(signal: AbortSignal) {
   loadUnsent();
   emit();
-  window.addEventListener('online', () => void send());
+  window.addEventListener('online', () => void send(), { signal });
   try {
     const res = await fetch('/api/games');
     if (res.ok) {

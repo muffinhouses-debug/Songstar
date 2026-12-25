@@ -1,12 +1,13 @@
 /* Connects the pure rules to sound, music and rendering. The UI calls only these. */
 import { ensureCtx } from '../audio/context';
 import { isRevealed } from '../audio/level';
-import { playMystery, resetAudio, stopAudio, syncLevel } from '../audio/player';
+import { isCurrent, playMystery, position, resetAudio, stopAudio, syncLevel } from '../audio/player';
 import { sfx } from '../audio/sfx';
 import { TRANSITIONS } from '../lib/transitions';
+import { keep } from '../live/keep';
 import { saveOwn, saveSettings, withFix } from '../lib/storage';
 import { hasTwins } from '../lib/people';
-import { rememberName, saveGame } from '../services/history';
+import { recordGame, rememberName } from '../services/history';
 import { activate } from '../services/spotify';
 import { syncYears, withKnownYears } from '../services/years';
 import { songsFromCSV } from '../lib/csv';
@@ -15,6 +16,7 @@ import { swapPads } from '../input/pads';
 import { S, emit } from '../store';
 import type { Deck, State } from '../types';
 import { GAME, type GameAction, type Result, songPool, songsNeeded, start } from './rules';
+import { gameId, restoreGame, saveGame, type SavedGame } from './saved';
 
 const toTop = () => window.scrollTo({ top: 0 });
 
@@ -32,14 +34,34 @@ function syncCallTimer() {
   if (S.phase === 'play' && S.callUntil) callTimer = setTimeout(() => play('reveal'), S.callUntil - Date.now());
 }
 
+const moved = keep('last-move', () => ({ at: 0 }));
+/** When the game last changed. */
+export const lastMove = () => moved.at;
+
+/** Stores the running game together with the place in the song. */
+const save = () => saveGame(S, (isCurrent() && position()) || undefined);
+
+/** Takes over a game that is already running, after an update. */
+export function startGame(signal: AbortSignal) {
+  /* begun under a version that did not record games */
+  if (S.phase !== 'setup' && S.phase !== 'select') S.game ??= gameId();
+  clearFlags();
+  syncCallTimer();
+  signal.addEventListener('abort', () => clearTimeout(callTimer));
+  /* the song has played on since the last move */
+  window.addEventListener('pagehide', save, { signal });
+}
+
 /** Applies a settings or screen change and re-renders. */
 export function update(change: () => void) {
+  moved.at = Date.now();
   clearFlags();
   change();
   if (S.phase === 'setup' || S.phase === 'end') stopAudio();
   if (S.phase === 'setup') saveSettings(S);
   syncLevel();
   syncCallTimer();
+  save();
   emit();
 }
 
@@ -56,7 +78,7 @@ export function play(act: GameAction, i = 0): boolean {
   update(() => {
     r = GAME[act](S, i);
     if (r?.reveal) pickTransition();
-    if (r && (r.reveal || r.end || act === 'skip' || act === 'earn')) saveGame();
+    if (r && (r.reveal || r.end || act === 'skip' || act === 'earn')) recordGame();
   });
   const res = r as Result | null;
   if (!res) return false;
@@ -92,7 +114,7 @@ export function newGame(keepPlayers: boolean) {
   update(() => {
     resetAudio();
     start(S, keepPlayers);
-    S.game = { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12), start: Date.now() };
+    S.game = gameId();
   });
   /* for the first player it is a turn like any other */
   if (S.phase === 'play') resultListeners.forEach((f) => f('next', { card: true }));
@@ -100,7 +122,20 @@ export function newGame(keepPlayers: boolean) {
   startMusic();
 }
 
+/** Goes on with a stored game, including the song that was playing. */
+export function resumeGame(saved: SavedGame) {
+  activate();
+  update(() => {
+    resetAudio();
+    restoreGame(S, saved);
+  });
+  if (S.phase === 'play' && !S.locked) resultListeners.forEach((f) => f('next', { card: true }));
+  toTop();
+  if (!isRevealed(S) || S.revealMusic > 0) playMystery(saved.at);
+}
+
 export function toSetup() {
+  save();
   update(() => (S.phase = 'setup'));
   toTop();
 }

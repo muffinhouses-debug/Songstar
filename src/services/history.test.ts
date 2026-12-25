@@ -8,7 +8,7 @@ import { people } from '../lib/people';
 import { freeNames, history } from './history';
 
 /* the real player needs a browser */
-vi.mock('../audio/player', () => ({ syncLevel: () => {}, stopAudio: () => {}, resetAudio: () => {}, playMystery: () => {} }));
+vi.mock('../audio/player', () => ({ isCurrent: () => false, position: () => 0, syncLevel: () => {}, stopAudio: () => {}, resetAudio: () => {}, playMystery: () => {} }));
 vi.stubGlobal('window', { scrollTo: () => {} });
 
 const sent = vi.fn();

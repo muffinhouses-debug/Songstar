@@ -1,5 +1,5 @@
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -117,4 +117,12 @@ it('signs an Apple token from a key pasted into one line', () => {
   const [h, p, s] = developerToken({ teamId: 'T', keyId: 'K', privateKey: oneLine }, 'https://x.test').split('.');
   expect(verify('sha256', Buffer.from(h + '.' + p), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url'))).toBe(true);
   expect(JSON.parse(Buffer.from(p, 'base64url').toString())).toMatchObject({ iss: 'T', origin: ['https://x.test'] });
+});
+
+it('answers 404 for a script of another version instead of the index page', async () => {
+  const dist = mkdtempSync(join(tmpdir(), 'dist-'));
+  writeFileSync(join(dist, 'index.html'), 'index');
+  const a = createApp({ db: db(), search: async () => null, dist });
+  expect((await a.request('/assets/index-old.js')).status).toBe(404);
+  expect(await (await a.request('/controller')).text()).toBe('index');
 });

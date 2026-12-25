@@ -93,6 +93,8 @@ export function createApp(o: Options) {
 
   if (o.dist) {
     app.use(serveStatic({ root: o.dist }));
+    /* a page looking for an update must not get the index page in place of a script */
+    app.get('/assets/*', (c) => c.text('not found', 404));
     /* /callback and /controller are handled by the frontend */
     const index = readFileSync(o.dist + '/index.html', 'utf8');
     app.get('*', (c) => c.html(index));

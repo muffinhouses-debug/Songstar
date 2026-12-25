@@ -1,16 +1,18 @@
 /* One AudioContext: beat detection for the dancer + effect sounds. Created and resumed only inside clicks. */
-let acx: AudioContext | null = null;
+import { keep } from '../live/keep';
+
+const M = keep('context', () => ({ acx: null as AudioContext | null }));
 
 export function ensureCtx() {
-  if (!acx) {
+  if (!M.acx) {
     try {
-      acx = new AudioContext();
+      M.acx = new AudioContext();
     } catch {
-      acx = null;
+      M.acx = null;
     }
   }
-  if (acx && acx.state !== 'running') acx.resume().catch(() => {});
-  return acx;
+  if (M.acx && M.acx.state !== 'running') M.acx.resume().catch(() => {});
+  return M.acx;
 }
 
-export const currentCtx = () => acx;
+export const currentCtx = () => M.acx;

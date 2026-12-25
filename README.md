@@ -18,6 +18,16 @@ npm run build && npm start
 
 Das `Dockerfile` baut alles in einen Container auf Port 3000. Unter `/data` liegt die SQLite-Datenbank, dafür braucht es ein dauerhaftes Volume. Die Variablen stehen in [`.env.example`](.env.example). Ohne `APP_PASSWORD` startet der Server im Betrieb nicht; Spotify und Apple Music erscheinen erst, wenn ihre Werte gesetzt sind.
 
+### Updates ohne Neuladen
+
+Offene Seiten sehen alle 15 Sekunden nach, ob eine neue Version online ist, laden sie im Hintergrund und wechseln, sobald drei Sekunden niemand etwas tut. Musik, Spielstand, eigene Dateien, Anmeldungen und Controller laufen weiter. Während des Hitster!-Countdowns, bei offenen Einstellungen, beim Anordnen der Controller, beim Tippen und bei der Siegerehrung wartet der Wechsel. Startet die neue Version nicht, läuft die alte weiter.
+
+Beim Entwickeln gilt dafür:
+
+- Was einen Wechsel überleben soll, liegt in `keep(name, …)` (`src/live/keep.ts`), nicht in einer Variablen im Modul.
+- Listener und Timer, die beim Start entstehen, enden mit dem `signal` aus `src/main.tsx`.
+- Neue Felder in übernommenen Daten bekommen ihren Startwert von selbst. Ändert sich die Bedeutung oder Form vorhandener Felder, `FORMAT` in `keep.ts` erhöhen: Offene Seiten bleiben dann bis zum Neuladen auf ihrer Version.
+
 ### Spotify einrichten
 
 1. Im [Developer-Dashboard](https://developer.spotify.com/dashboard) eine App anlegen, mit „Web API“ und „Web Playback SDK“.
@@ -89,6 +99,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Alle Lieder oder nur neue:** Vor jedem Spiel, auch vor „Nochmal spielen“, wählbar. „Nur neue“ lässt alle Lieder weg, die in einem gespeicherten Spiel liefen, auch übersprungene. Die offen ausgeteilten Startkarten zählen nicht als gespielt.
 - **Leiser beim Reden:** Nach dem Aufdecken wird die Musik im Spiel leiser, bis der nächste Song kommt. Wie leise, ist einstellbar, von „Gleich laut“ bis „Pause“.
 - **Einstellungen im Spiel:** Musik nach dem Aufdecken, Sound, Startstelle und Abspielmodus lassen sich über den Regler-Knopf oben rechts auch mitten im Spiel ändern.
+- **Spiel fortsetzen:** Nach dem Neuladen oder Schließen des Tabs bietet das Setup das letzte Spiel an und setzt es an derselben Stelle fort, auch im Song. Eigene Musikdateien müssen vorher noch einmal ausgewählt werden.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
 - **Originaljahre:** MusicBrainz korrigiert im Hintergrund die Jahre der gewählten Playlist (Remasters, Best-ofs) und merkt sich die Ergebnisse; Unsicheres ist in der Songliste markiert.
@@ -109,6 +120,7 @@ Preact, TypeScript und Tailwind, gebaut mit Vite.
 | `src/screens`, `src/components` | Oberfläche. Die Spielbildschirme liegen auf einer Bühne (`GameStage.tsx`, `src/lib/fit.ts`), die auf das Fenster skaliert und nie scrollt; nur das Setup ist eine normale Seite. |
 | `src/audio` | Eine Schnittstelle für eigene Dateien, Spotify und Apple Music, dazu Effektsounds |
 | `src/services` | Anmeldung, Playlists, Jahres-Abgleich und gespeicherte Spiele |
+| `src/live` | Wechsel auf eine neue Version ohne Neuladen |
 | `src/input` | Joy-Cons über WebHID, andere Controller über die Gamepad-API |
 | `server` | Passwort, Apple-Token, Jahreskorrekturen, gespeicherte Spiele und MusicBrainz (Hono, SQLite) |
 | `src/characters` | Figuren und Tanzanimation |

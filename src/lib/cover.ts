@@ -1,9 +1,10 @@
 /* Cover art for the reveal: the image of a streamed song, or the one embedded in a local file. */
 import { FILES } from '../audio/local';
+import { keep } from '../live/keep';
 import type { Song } from '../types';
 import { readCover } from './tags';
 
-const cache = new Map<string, Promise<string | null>>();
+const cache = keep('covers', () => new Map<string, Promise<string | null>>());
 
 export function coverOf(s: Song): Promise<string | null> {
   if (s.img) return Promise.resolve(s.img);

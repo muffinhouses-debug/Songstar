@@ -3,7 +3,7 @@ import { nearest } from './nav';
 import { addPad, feed, listeners, release } from './pads';
 
 /* the real player needs a browser */
-vi.mock('../audio/player', () => ({ syncLevel: () => {} }));
+vi.mock('../audio/player', () => ({ isCurrent: () => false, position: () => 0, syncLevel: () => {} }));
 
 const box = (left: number, top: number, width = 100) => ({ left, top, right: left + width, bottom: top + 40 });
 

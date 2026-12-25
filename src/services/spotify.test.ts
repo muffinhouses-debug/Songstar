@@ -202,3 +202,22 @@ it('gives a song that is still loading more time', async () => {
   await run(3, false);
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it('hands the player over to the next version', async () => {
+  const { spotify } = await open(answer(200, fresh));
+  const heard = new Set<unknown>();
+  const player = { addListener: (_: string, f: unknown) => heard.add(f), removeListener: (_: string, f: unknown) => heard.delete(f), connect() {} };
+  const w = opened as any;
+  w.Spotify = { Player: function () { return player; } };
+  const [first, second] = [new AbortController(), new AbortController()];
+  spotify.start(first.signal);
+  w.onSpotifyWebPlaybackSDKReady();
+  const before = [...heard];
+  expect(before.length).toBeGreaterThan(0);
+  first.abort();
+  expect(heard.size).toBe(0);
+  spotify.start(second.signal);
+  expect(heard.size).toBe(before.length);
+  expect(before.some((f) => heard.has(f))).toBe(false);
+  second.abort();
+});
