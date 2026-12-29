@@ -2,7 +2,7 @@
    Joy-Cons (and anything else that controls the game) send the same actions. */
 import { songKey } from '../lib/songKey';
 import { shuffle } from '../lib/util';
-import type { Deck, PoolSong, State } from '../types';
+import type { Challenge, Deck, LastReveal, PoolSong, State } from '../types';
 
 export function buildPool(decks: Deck[]): PoolSong[] {
   const seen = new Set<string>();
@@ -59,6 +59,7 @@ export function start(S: State, keepPlayers: boolean) {
   S.deck = shuffle(S.pool.map((_, i) => i));
   clearTurn(S);
   S.last = null;
+  S.yearEdit = null;
   S.earned = false;
   S.flipped = false;
   S.msg = '';
@@ -103,10 +104,58 @@ function waitForCalls(S: State): Result | null {
 
 export const isOver = (S: State) => S.players.some((x) => x.cards.length >= S.target) || !S.deck.length;
 
-/** Where a song of this year belongs on a sorted timeline. */
-function insertAt(S: State, cards: number[], year: number) {
-  const i = cards.findIndex((id) => S.pool[id].y > year);
-  return i < 0 ? cards.length : i;
+const sortCards = (S: State, cards: number[]) => cards.sort((a, b) => S.pool[a].y - S.pool[b].y);
+
+type Verdict = Required<Pick<LastReveal, 'ok' | 'chal' | 'thief'>>;
+
+/** Who placed a song of this year correctly. `years` is the timeline they saw. */
+function judge(years: number[], slot: number, calls: Challenge[], y: number): Verdict {
+  const valid = (i: number) => (i === 0 || years[i - 1] <= y) && (i === years.length || y <= years[i]);
+  const ok = valid(slot);
+  const chal = calls.map((x) => ({ pi: x.pi, slot: x.slot, ok: valid(x.slot!) }));
+  return { ok, chal, thief: ok ? null : chal.find((x) => x.ok)?.pi ?? null };
+}
+
+/** The timeline the revealed song was placed on, with the years it showed then. Games revealed by an older version did not keep it. */
+export function placedOn(S: State) {
+  const L = S.last!;
+  return L.row ?? S.players[S.cur].cards.filter((id) => id !== L.id).map((id) => ({ id, y: S.pool[id].y }));
+}
+
+/** How the round ends if the revealed song is from this year. */
+export const verdict = (S: State, y: number) => judge(placedOn(S).map((c) => c.y), S.slot!, S.last!.chal ?? [], y);
+
+/** Who gets the card. */
+export const winner = (S: State, v: Pick<LastReveal, 'ok' | 'thief'>) => (v.ok ? S.cur : v.thief ?? null);
+
+/** Cards whose year can be corrected right now: the revealed song first, then the timeline it was placed on. */
+export function fixable(S: State): number[] {
+  if (S.phase === 'reveal') return [S.last!.id, ...placedOn(S).map((c) => c.id)];
+  return S.phase === 'draw' && S.flipped && S.mystery !== null ? [S.mystery] : [];
+}
+
+/** Corrects the year of a card. The current round is judged again if it is the revealed song; earlier rounds stand. */
+export function correctYear(S: State, id: number, y: number) {
+  if (!fixable(S).includes(id)) return false;
+  const old = S.pool[id];
+  /* a new list, since the saved game only stores the songs again when the list is another one */
+  const row = S.phase === 'reveal' ? placedOn(S) : null;
+  S.pool = S.pool.map((s) => (s === old ? { ...old, y, y0: old.y0 === undefined ? old.y : old.y0, check: false } : s));
+  if (!row) return true;
+  const L = S.last!;
+  if (id === L.id) {
+    const v = verdict(S, y);
+    const [from, to] = [winner(S, L), winner(S, v)];
+    if (from !== to) {
+      if (from !== null) S.players[from].cards = S.players[from].cards.filter((c) => c !== id);
+      if (to !== null) S.players[to].cards.push(id);
+    }
+    S.last = { ...L, ...v, row };
+    const turn = S.log?.[S.log.length - 1];
+    if (turn?.song === id) Object.assign(turn, { ok: v.ok, chal: v.chal.map((x) => ({ pi: x.pi, ok: x.ok })), thief: v.thief });
+  } else S.last = { ...L, row };
+  S.players.forEach((p) => sortCards(S, p.cards));
+  return true;
 }
 
 export interface Result {
@@ -174,22 +223,19 @@ export const GAME = {
     if (S.phase !== 'play' || S.slot === null || !S.locked || S.placing !== null) return null;
     S.callUntil = 0;
     const song = S.mystery!;
-    const y = S.pool[song].y;
     const c = S.players[S.cur].cards;
-    const valid = (i: number) => (i === 0 || S.pool[c[i - 1]].y <= y) && (i === c.length || y <= S.pool[c[i]].y);
-    const ok = valid(S.slot);
-    const chal = S.chal.map((x) => ({ pi: x.pi, slot: x.slot, ok: valid(x.slot!) }));
-    const th = ok ? undefined : chal.find((x) => x.ok);
+    const row = c.map((id) => ({ id, y: S.pool[id].y }));
+    const { ok, chal, thief } = judge(row.map((x) => x.y), S.slot, S.chal, S.pool[song].y);
     if (ok) c.splice(S.slot, 0, song);
-    else if (th) {
-      const tc = S.players[th.pi].cards;
-      tc.splice(insertAt(S, tc, y), 0, song);
+    else if (thief !== null) {
+      S.players[thief].cards.push(song);
+      sortCards(S, S.players[thief].cards);
     }
-    S.last = { id: song, ok, chal, thief: th ? th.pi : null };
-    S.log?.push({ p: S.cur, song, how: 'guess', ok, chal: chal.map((x) => ({ pi: x.pi, ok: !!x.ok })), thief: th ? th.pi : null });
+    S.last = { id: song, ok, chal, thief, row };
+    S.log?.push({ p: S.cur, song, how: 'guess', ok, chal: chal.map((x) => ({ pi: x.pi, ok: !!x.ok })), thief });
     S.earned = false;
     S.phase = 'reveal';
-    return { reveal: true, ok, thief: !!th };
+    return { reveal: true, ok, thief: thief !== null };
   },
 
   skip(S: State): Result | null {

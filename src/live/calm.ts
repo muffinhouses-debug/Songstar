@@ -28,7 +28,7 @@ const typing = () => !!document.activeElement?.matches('input:not([type=range], 
 
 export const isCalm = () =>
   Date.now() - Math.max(touched, lastMove()) > (typing() ? TYPING_MS : PAUSE_MS)
-  && !picking && !settingsOpen() && !orderOpen()
+  && !picking && !settingsOpen() && !orderOpen() && !S.yearEdit
   && !pads.some((p) => p.held.size)
   && !spotify.status.busy && !apple.status.busy
   /* a running countdown, a song being prepared, the draw for the turn order, and the award ceremony, which would start over */

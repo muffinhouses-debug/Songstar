@@ -79,3 +79,12 @@ it('tells the server to stop when nothing is left to check', async () => {
   expect(requests.at(-1)).toEqual([]);
   expect(yearStatus.open).toBe(0);
 });
+
+it('passes a year found during a game on to songs that are still face down', async () => {
+  const { S, updatePool } = await open();
+  S.pool = ['hidden', 'playing', 'seen'].map((t) => ({ ...song(t), y: 2011, pl: '' }));
+  Object.assign(S, { phase: 'play', deck: [0], mystery: 1 });
+  updatePool(new Map(['hidden|x', 'playing|x', 'seen|x'].map((k) => [k, 1978])), {});
+  expect(S.pool.map((s) => s.y)).toEqual([1978, 1978, 2011]);
+  expect(S.pool[2]).toMatchObject({ mb: 1978, check: true });
+});

@@ -8,13 +8,13 @@ import type { Player } from '../types';
 import { decadeBg } from './Card';
 import { centerIn } from './GameStage';
 
-/** The face of a song card in a row: year and title on the decade's colour. */
-export function YearCard({ id, class: cls = '' }: { id: number; class?: string }) {
+/** The face of a song card in a row: year and title on the decade's colour. `was` is the year it showed before a correction. */
+export function YearCard({ id, was, class: cls = '' }: { id: number; was?: number; class?: string }) {
   const s = S.pool[id];
   return (
     <span class={`flex flex-col justify-between gap-1 overflow-hidden rounded-[14px] p-2 [container-type:inline-size] text-left text-dark not-wide:rounded-lg not-wide:p-1.5 ${decadeBg(s.y)} ${cls}`}>
       <span class="flex-none font-display text-[clamp(14px,34cqw,32px)] leading-none tracking-[-.03em] not-wide:text-[clamp(13px,30cqw,20px)]">{s.y}</span>
-      <span class="line-clamp-4 flex-none font-sans text-[clamp(13px,14cqw,16px)] leading-[1.2] font-bold wrap-break-word not-wide:line-clamp-2 not-wide:text-[11px] not-wide:leading-[1.15]">{s.t}</span>
+      <span class="line-clamp-4 flex-none font-sans text-[clamp(13px,14cqw,16px)] leading-[1.2] font-bold wrap-break-word not-wide:line-clamp-2 not-wide:text-[11px] not-wide:leading-[1.15]">{was === undefined || was === s.y ? s.t : <s aria-label={`vorher ${was}`}>{was}</s>}</span>
     </span>
   );
 }

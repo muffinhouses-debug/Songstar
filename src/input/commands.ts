@@ -9,6 +9,7 @@ export type Command =
   | { kind: 'start' | 'again' | 'music' | 'original' | 'menu' | 'allready' }
   | { kind: 'cycle' | 'name'; player: number; dir: 1 | -1 }
   | { kind: 'ready' | 'unready' | 'join' | 'random'; player: number }
+  | { kind: 'year'; player: number }
   | { kind: 'spotlight' | 'grip'; player: number };
 
 /** Everyone choosing a character right now: the players with a connected controller, and the one the mouse chooses for.
@@ -47,6 +48,17 @@ const DECLINE: Button = 'south';
 export const isCall = (b: Button) => b === 'north' || isShoulder(b);
 export const isShoulder = (b: Button) => b === 'shoulder' || b === 'sl' || b === 'sr';
 
+export type YearCommand = { kind: 'step'; by: number } | { kind: 'guess' | 'card' | 'apply' | 'close' };
+
+/** While a year is being corrected. */
+export function yearCommand(button: Button, held: boolean): YearCommand | null {
+  if (held) return null;
+  const by = { left: -1, right: 1, up: 10, down: -10 }[button as string];
+  if (by) return { kind: 'step', by };
+  if (isShoulder(button)) return { kind: 'card' };
+  return button === ACCEPT ? { kind: 'apply' } : button === DECLINE ? { kind: 'close' } : button === 'west' ? { kind: 'guess' } : null;
+}
+
 /** `me` is the player the controller belongs to; with more controllers than players the last ones have nobody.
     What is nobody's turn (start, again, music, the menu, the shared cards of draw mode) is up to the `master`, player 1,
     and so is going on after the reveal when the active player has no controller (`alone`). */
@@ -73,6 +85,9 @@ export function command(S: State, me: number, button: Button, held: boolean, mas
     if (button === 'up' || button === 'down') return { kind: 'name', player: me, dir: button === 'up' ? -1 : 1 };
     return button === ACCEPT ? { kind: 'ready', player: me } : null;
   }
+
+  /* whoever notices a wrong year may correct it */
+  if (button === DECLINE && !held && (S.phase === 'reveal' || (S.phase === 'draw' && S.flipped && S.mystery !== null))) return { kind: 'year', player: me };
 
   if (S.phase === 'order') return master && button === ACCEPT && !held ? { kind: 'play', act: 'begin' } : null;
 

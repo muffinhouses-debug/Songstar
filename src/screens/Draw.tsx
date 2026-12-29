@@ -4,6 +4,7 @@ import { AfterControls } from '../components/Audio';
 import { decadeBg, Tags, transitionClass, TransitionName, TransitionOverlay } from '../components/Card';
 import { FitSquare, HudButtons } from '../components/GameStage';
 import { PadHint } from '../components/PadIcon';
+import { YearButton } from '../components/YearFix';
 import { SongChoice } from '../components/SongChoice';
 import { BIG_CARD, Front } from '../components/Mystery';
 import { btn, Button } from '../components/ui';
@@ -73,6 +74,7 @@ export function Draw() {
               {sourceOf(s)
                 ? <><span class="flex compact:hidden"><Figure id="host" mode="dance" cls="mini" /></span><AfterControls fx={s.f ? curFx() : 'normal'} /></>
                 : <a class={btn({ variant: 'ghost', size: 'sm' })} href={songUrl(s, S.src)} target="_blank" rel="noopener">Nochmal anhören</a>}
+              <YearButton id={S.mystery} />
             </>
           )}
         </div>

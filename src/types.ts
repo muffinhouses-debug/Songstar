@@ -63,6 +63,18 @@ export interface LastReveal {
   ok: boolean;
   chal?: Challenge[];
   thief?: number | null;
+  /** The timeline as everyone saw it while placing, so that a corrected year is judged fairly. */
+  row?: { id: number; y: number }[];
+}
+
+/** Someone is correcting a year after the reveal. */
+export interface YearEdit {
+  /** Seat of the controller it was opened with, null for the mouse. */
+  by: number | null;
+  /** The card, as an index into the pool. */
+  id: number;
+  /** The new year, null while the typed one is not valid. */
+  y: number | null;
 }
 
 /** One turn, kept for the statistics and the saved game. Drawing cards has no players, `p` is -1 there. */
@@ -166,6 +178,7 @@ export interface State {
   /** When the time to call HITSTER! runs out, 0 while it is not running. */
   callUntil: number;
   last: LastReveal | null;
+  yearEdit: YearEdit | null;
   earned: boolean;
   flipped: boolean;
   drawn: number;

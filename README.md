@@ -64,9 +64,21 @@ Bei der Charakterwahl zeigt ein kleines Bild an jeder Figur, womit die Person sp
 | Schultertasten oder oben | Hitster! rufen |
 | Schultertasten | bei der Charakterwahl: die eigene Figur springt hervor |
 | Oben, nach dem Aufdecken | Original anhören, wenn ein Abspielmodus an war |
+| Unten, nach dem Aufdecken | „Jahr stimmt nicht“ öffnen, mit jedem Controller (siehe unten) |
 | Links | Titel gewusst (+1 Chip), bei der Charakterwahl: Zufall |
 | Unten | gehalten: Song überspringen, bei der Charakterwahl: „Bereit“ zurücknehmen, im Menü: schließen |
 | Plus / Minus, Menü | Musik an und aus, bei der Charakterwahl: Joy-Con quer oder hochkant; gehalten (Controller 1): Menü mit Einstellungen, Spielern, „Controller anordnen“ und Hauptmenü |
+
+Im Fenster „Jahr korrigieren“ hat nur der Controller die Steuerung, der es geöffnet hat:
+
+| Taste | Wirkung |
+|---|---|
+| Stick links / rechts | ein Jahr zurück / vor |
+| Stick hoch / runter | zehn Jahre vor / zurück |
+| Links | nächster Vorschlag aus Musikdienst und MusicBrainz |
+| Schultertasten | andere Karte der Zeitleiste wählen |
+| Rechts | übernehmen |
+| Unten | abbrechen |
 
 Schultertasten sind am Joy-Con SL und SR, hochkant auch L / ZL und R / ZR. Quer gehalten sind L / ZL und R / ZR nicht belegt.
 
@@ -95,6 +107,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Reihenfolge auslosen:** In den Einstellungen wählbar. Vor dem ersten Song mischen sich die Figuren und zeigen, wer wann dran ist, auch bei „Nochmal spielen“. Nummer, Farbe und Controller behält jede Person.
 - **Chips und Hitster!:** Chips für richtig genannte Titel, einlösbar zum Überspringen oder für den Hitster!-Ruf gegen die Platzierung eines anderen Spielers.
 - **Einloggen und Aufdecken:** Nach dem Einloggen haben die anderen 10 Sekunden für Hitster!, vorher geht es nicht. Ein Ruf hält die Zeit an, bis die Lücke gewählt ist, dann läuft sie von vorn. Ist sie um, wird aufgedeckt. Kann niemand (mehr) rufen, etwa weil alle gerufen haben oder keine Chips haben, wird sofort aufgedeckt.
+- **Jahr stimmt nicht:** Nach dem Aufdecken lässt sich ein falsches Jahr korrigieren. Die laufende Runde wird mit den gelegten Lücken neu gewertet, auch die Hitster!-Rufe; Chips bleiben, wie sie sind. Bei anderen Karten der Zeitleiste ändern sich nur Jahr und Platz. Die Korrektur gilt auch für spätere Spiele und andere Geräte. „Jahr unsicher“ steht dort, wenn sich die Quellen widersprechen oder MusicBrainz den Song nicht kennt.
 - **Gespeicherte Spiele:** Jedes Spiel wird nach jedem aufgedeckten Song auf dem Server gespeichert, mit Zeitleisten, Chips und allen Zügen, auch wenn es nicht zu Ende gespielt wird. Ohne Verbindung wartet es im Browser. Die Ergebnisse stehen im Setup unter „Bisherige Spiele“.
 - **Spielernamen und Ergebnisse:** Bei der Charakterwahl lassen sich Namen aus früheren Spielen übernehmen, mit dem Stick (hoch/runter) oder über die Pfeile neben dem Namen. Neue Namen tippt man ein. „Ergebnisse der Spieler“ im Setup zählt pro Name Spiele, Siege und Trefferquote zusammen; Groß- und Kleinschreibung ist egal. In einem Spiel darf jeder Name nur einmal vorkommen.
 - **Alle Lieder oder nur neue:** Vor jedem Spiel, auch vor „Nochmal spielen“, wählbar. „Nur neue“ lässt alle Lieder weg, die in einem gespeicherten Spiel liefen, auch übersprungene. Die offen ausgeteilten Startkarten zählen nicht als gespielt.
@@ -103,7 +116,7 @@ Die Controller vibrieren nur, wenn es die Person selbst betrifft. Joy-Cons spiel
 - **Spiel fortsetzen:** Nach dem Neuladen oder Schließen des Tabs bietet das Setup das letzte Spiel an und setzt es an derselben Stelle fort, auch im Song. Eigene Musikdateien müssen vorher noch einmal ausgewählt werden.
 - **Übergänge:** zufällige PowerPoint-Übergänge mit Sound beim Aufdecken.
 - **Spotify und Apple Music:** nach der Anmeldung laufen Playlists verdeckt direkt im Spiel.
-- **Originaljahre:** MusicBrainz korrigiert im Hintergrund die Jahre der gewählten Playlist (Remasters, Best-ofs) und merkt sich die Ergebnisse; Unsicheres ist in der Songliste markiert.
+- **Originaljahre:** MusicBrainz korrigiert im Hintergrund die Jahre der gewählten Playlist (Remasters, Best-ofs) und merkt sich die Ergebnisse; was erst im Spiel gefunden wird, gilt für alle noch verdeckten Songs; Unsicheres ist in der Songliste markiert.
 - **Controller:** Xbox, PlayStation, Switch Pro, Joy-Cons (Switch 1) und andere.
 - **Ohne Anmeldung:** Spotify-Playlists als CSV (z. B. von exportify.app), Abspielen per QR-Code oder Link über Spotify oder YouTube.
 

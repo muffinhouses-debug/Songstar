@@ -3,7 +3,7 @@ import { songKey } from '../lib/songKey';
 import { keep } from '../live/keep';
 import { loadFix, saveOwn } from '../lib/storage';
 import { S, emit } from '../store';
-import type { Deck, Song } from '../types';
+import type { Deck, PoolSong, Song } from '../types';
 
 export const yearStatus = keep('year-status', () => ({ open: 0, error: false }));
 
@@ -27,6 +27,22 @@ export function applyYear(s: Song, found: number | null, fixes: Record<string, n
   /* a later MusicBrainz date than the service's is usually a gap in their data */
   s.y = found !== null && (s.y0 === null || found < s.y0) ? found : s.y0;
   s.check = found === null || s.y0 === null || Math.abs(found - s.y0) > 1;
+}
+
+/** Passes years found during a game on to it. Songs that have been face up keep theirs and only show that it is in doubt. */
+export function updatePool(found: Map<string, number | null>, fixes: Record<string, number | null>) {
+  const hidden = new Set(S.deck);
+  if (S.mystery !== null && S.phase !== 'reveal' && !S.flipped) hidden.add(S.mystery);
+  let changed = false;
+  const pool = S.pool.map((old, id): PoolSong => {
+    const year = found.get(songKey(old));
+    if (year === undefined || old.mb !== undefined) return old;
+    changed = true;
+    const s: Song = { ...old };
+    applyYear(s, year, fixes);
+    return { ...old, ...s, y: (hidden.has(id) && s.y) || old.y };
+  });
+  if (changed) S.pool = pool;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -98,6 +114,7 @@ export async function syncYears() {
     if (run !== M.current) return;
     errors = 0;
     const fixes = loadFix();
+    const found = new Map<string, number | null>();
     batch.forEach((s, i) => {
       const { year, pending, failed } = results[i];
       if (pending) return;
@@ -105,8 +122,9 @@ export async function syncYears() {
       if (failed) {
         delete s.mb;
         gaveUp.add(songKey(s));
-      }
+      } else found.set(songKey(s), year);
     });
+    if (found.size) updatePool(found, fixes);
     M.busy = results.some((r) => r.pending);
     if (results.some((r) => !r.pending)) saveOwn(S.decks);
     if (M.busy) {

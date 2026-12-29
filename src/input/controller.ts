@@ -5,16 +5,17 @@ import { CHARS } from '../characters/chars';
 import { spotlight } from '../characters/spotlight';
 import { openSettings, settingsDialog } from '../components/Settings';
 import { addPlayer, canAddPlayer, isTaken, newGame, openLobby, openSelect, startFromLobby, pickChar, pickName, pickRandom, play, resultListeners, setAllReady, setReady, takeBackReady, update } from '../game/actions';
+import { applyYearEdit, closeYear, nextGuess, nextYearCard, openYear, stepYear } from '../game/year';
 import { nameKey } from '../lib/people';
 import { freeNames } from '../services/history';
 import { S } from '../store';
-import { command, isCall, type Command } from './commands';
+import { command, isCall, yearCommand, type Command } from './commands';
 import { initGamepads } from './gamepad';
 import { cues } from './haptics';
 import { initJoycons, turnGrip } from './joycon';
 import { orderOpen, orderPress } from './order';
 import { focusFirst, navPress, navRoot } from './nav';
-import { cancelHold, listeners, masterSeat, pads, rumble, swapPads } from './pads';
+import { type Button, cancelHold, listeners, masterSeat, pads, rumble, swapPads } from './pads';
 
 function cycle(player: number, dir: 1 | -1) {
   const free = CHARS.filter((c) => !isTaken(c.id, player));
@@ -78,6 +79,7 @@ export function run(c: Command) {
       spotlight(c.player);
       sfx('here', c.player);
       return rumble(c.player, 'here');
+    case 'year': return openYear(c.player);
     case 'grip': {
       const pad = pads.find((p) => p.seat === c.player);
       return pad && turnGrip(pad);
@@ -91,6 +93,22 @@ export function run(c: Command) {
     case 'unready':
       takeBackReady(c.player);
       return rumble(c.player, 'tick');
+  }
+}
+
+/** The controller that opened the correction has it to itself; opened by mouse, any of them can go on. */
+function yearPress(seat: number, button: Button, held: boolean) {
+  const { by } = S.yearEdit!;
+  if (by !== null && by !== seat && pads.some((p) => p.seat === by)) return;
+  const c = yearCommand(button, held);
+  if (!c) return;
+  cancelHold(seat, button);
+  switch (c.kind) {
+    case 'step': return stepYear(c.by);
+    case 'card': return nextYearCard();
+    case 'close': return closeYear();
+    case 'guess': return void (nextGuess() || rumble(seat, 'nope'));
+    case 'apply': return rumble(seat, applyYearEdit() ? 'tick' : 'nope');
   }
 }
 
@@ -111,6 +129,7 @@ export function startControllers(signal: AbortSignal) {
     const used = root && navPress(root, button, held);
     if (used === 'done') cancelHold(seat, button);
     if (used) return;
+    if (S.yearEdit) return yearPress(seat, button, held);
     const phase = S.phase;
     const c = command(S, seat, button, held, master, !pads.some((p) => p.seat === S.cur));
     if (c?.kind === 'play') {

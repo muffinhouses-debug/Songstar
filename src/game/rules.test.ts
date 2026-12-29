@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PoolSong, State } from '../types';
-import { buildPool, CALL_MS, GAME, nextPlayer, ranking, start, turnOrder } from './rules';
+import { buildPool, CALL_MS, correctYear, fixable, GAME, nextPlayer, ranking, start, turnOrder } from './rules';
 
 const song = (y: number): PoolSong => ({ t: 'T' + y, a: 'A', y, u: null, w: [], pl: 'P' });
 
@@ -225,5 +225,69 @@ describe('turn order', () => {
   it('falls back to the listed order for games stored without one', () => {
     const S = game({ cur: 1 });
     expect(nextPlayer(S)).toBe(0);
+  });
+});
+
+describe('correcting a year after the reveal', () => {
+  /* A has 1990 and 2010, the song counts as 1980 */
+  const round = (slot: number, call?: number) => {
+    const S = game({ log: [] });
+    S.players[0].cards = [1, 4];
+    GAME.slot(S, slot);
+    GAME.lock(S);
+    if (call !== undefined) {
+      GAME.hitster(S, 1);
+      GAME.slot(S, call);
+    }
+    if (S.phase === 'play') GAME.reveal(S);
+    return S;
+  };
+
+  it('gives the card to the player who was right after all', () => {
+    const S = round(1);
+    expect(S.last!.ok).toBe(false);
+    expect(correctYear(S, 0, 2000)).toBe(true);
+    expect(S.last).toMatchObject({ ok: true, thief: null });
+    expect(S.players[0].cards).toEqual([1, 0, 4]);
+    expect(S.log[0]).toMatchObject({ ok: true, thief: null });
+    /* and back again */
+    correctYear(S, 0, 1980);
+    expect(S.last!.ok).toBe(false);
+    expect(S.players[0].cards).toEqual([1, 4]);
+  });
+
+  it('moves the card between the player and a HITSTER! call, but no chips', () => {
+    const S = round(1, 0);
+    expect(S.last!.thief).toBe(1);
+    expect(S.players[1].cards).toEqual([0, 2]);
+    const chips = S.players.map((p) => p.chips);
+    correctYear(S, 0, 2005);
+    expect(S.last).toMatchObject({ ok: true, thief: null, chal: [{ pi: 1, ok: false }] });
+    expect(S.players.map((p) => p.cards)).toEqual([[1, 0, 4], [2]]);
+    expect(S.players.map((p) => p.chips)).toEqual(chips);
+    correctYear(S, 0, 2015);
+    expect(S.players.map((p) => p.cards)).toEqual([[1, 4], [2]]);
+    expect(S.log[0]).toMatchObject({ ok: false, thief: null, chal: [{ pi: 1, ok: false }] });
+  });
+
+  it('moves another card without judging the round again', () => {
+    const S = round(0);
+    expect(S.last!.ok).toBe(true);
+    expect(fixable(S)).toEqual([0, 1, 4]);
+    correctYear(S, 1, 1970);
+    expect(S.players[0].cards).toEqual([1, 0, 4]);
+    expect(S.last!.ok).toBe(true);
+    /* the song is still judged by the years that were visible */
+    correctYear(S, 0, 1985);
+    expect(S.last!.ok).toBe(true);
+    expect(S.players[0].cards).toEqual([1, 0, 4]);
+  });
+
+  it('is only possible for cards on the screen', () => {
+    expect(correctYear(round(0), 2, 1970)).toBe(false);
+    expect(correctYear(game(), 0, 1970)).toBe(false);
+    const S = game({ phase: 'draw', flipped: true });
+    expect(correctYear(S, 0, 1970)).toBe(true);
+    expect(S.pool[0]).toMatchObject({ y: 1970, y0: 1980, check: false });
   });
 });
