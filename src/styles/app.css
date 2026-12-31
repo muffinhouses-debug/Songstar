@@ -173,3 +173,8 @@
 .tile:disabled:not(.is-choosing) :is(.tile-face, .tile-name) { filter: grayscale(.6) brightness(.7); }
 .av.sm { width: 28px; height: 28px; }
 .reactor .figbox::before { background: rgba(255,255,255,.92); }
+
+/* the phone's HITSTER! button asks to be pressed */
+.hitster-call { animation: hitster-call 1s ease-in-out infinite; }
+@keyframes hitster-call { 50% { transform: scale(1.03); box-shadow: 0 5px 0 rgba(0,0,0,.3), 0 0 0 10px rgba(255,111,174,.35); } }
+@media (prefers-reduced-motion: reduce) { .hitster-call { animation: none; } }
