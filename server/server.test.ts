@@ -7,6 +7,7 @@ import { developerToken, normalizeKey } from './apple.ts';
 import { createApp } from './app.ts';
 import { openDb } from './db.ts';
 import { cleanTitle, createYearQueue, earliestYear } from './years.ts';
+import { createRooms } from './rooms.ts';
 
 const db = () => openDb(mkdtempSync(join(tmpdir(), 'songstar-')));
 
@@ -125,4 +126,85 @@ it('answers 404 for a script of another version instead of the index page', asyn
   const a = createApp({ db: db(), search: async () => null, dist });
   expect((await a.request('/assets/index-old.js')).status).toBe(404);
   expect(await (await a.request('/controller')).text()).toBe('index');
+});
+
+describe('rooms for phones', () => {
+  const setup = () => {
+    const rooms = createRooms();
+    const a = createApp({ db: db(), search: async () => null, password: 'geheim', rooms });
+    return { rooms, a };
+  };
+  const login = async (a: ReturnType<typeof createApp>) =>
+    (await a.request('/login', { method: 'POST', body: new URLSearchParams({ password: 'geheim' }) })).headers.get('set-cookie')!.split(';')[0];
+  const json = (body: unknown, cookie: string) => ({ method: 'POST', body: JSON.stringify(body), headers: { cookie, 'content-type': 'application/json' } });
+
+  it('lets only the logged-in big screen open a room', async () => {
+    const { a } = setup();
+    expect((await a.request('/api/room', { method: 'POST' })).status).toBe(401);
+    const res = await a.request('/api/room', { method: 'POST', headers: { cookie: await login(a) } });
+    const { code, key } = (await res.json()) as { code: string; key: string };
+    expect(code).toMatch(/^[A-Z2-9]{5}$/);
+    expect(key.length).toBeGreaterThan(16);
+  });
+
+  it('lets a phone in through the QR code, to this room only', async () => {
+    const { rooms, a } = setup();
+    const room = rooms.create()!;
+    expect((await a.request('/r/ZZZZZ')).status).toBe(404);
+    const join = await a.request('/r/' + room.code.toLowerCase());
+    expect(join.status).toBe(200);
+    const cookie = join.headers.get('set-cookie')!.split(';')[0];
+    expect((await a.request('/api/room/' + room.code, { headers: { cookie } })).status).toBe(200);
+    expect((await a.request('/assets/x.js', { headers: { cookie } })).status).not.toBe(401);
+    expect((await a.request('/api/config', { headers: { cookie } })).status).toBe(401);
+    expect((await a.request('/api/room', { method: 'POST', headers: { cookie } })).status).toBe(401);
+    const other = rooms.create()!;
+    expect((await a.request('/api/room/' + other.code, { headers: { cookie } })).status).toBe(401);
+    /* the host part needs the key */
+    expect((await a.request(`/api/room/${room.code}/view?key=nope`, { method: 'PUT', body: '{}', headers: { cookie } })).status).toBe(404);
+  });
+
+  it('passes taps from the phone holding the seat on to the big screen', async () => {
+    const { rooms, a } = setup();
+    const room = rooms.create()!;
+    const cookie = (await a.request('/r/' + room.code)).headers.get('set-cookie')!.split(';')[0];
+    const got: [string, string][] = [];
+    rooms.addHost(room, (e, d) => got.push([e, d]));
+    const phone = 'phone-aaaa-1111';
+    expect((await a.request(`/api/room/${room.code}/claim`, json({ phone, seat: 1 }, cookie))).status).toBe(200);
+    expect(got.at(-1)).toEqual(['claims', JSON.stringify([{ seat: 1, online: false }])]);
+    const act = async (body: unknown) => (await a.request(`/api/room/${room.code}/act`, json(body, cookie))).json();
+    expect(await act({ phone, seat: 1, intent: { t: 'hitster' } })).toEqual({ ok: true });
+    expect(got.at(-1)).toEqual(['act', JSON.stringify({ seat: 1, intent: { t: 'hitster' } })]);
+    expect(await act({ phone, seat: 0, intent: { t: 'hitster' } })).toEqual({ ok: false });
+    expect(await act({ phone: 'phone-bbbb-2222', seat: 1, intent: { t: 'hitster' } })).toEqual({ ok: false });
+    expect(await act({ phone, seat: 1, intent: { t: 'delete-everything' } })).toEqual({ ok: false });
+    expect(await act({ phone, seat: 1, intent: { t: 'gap', i: 2 } })).toEqual({ ok: true });
+    /* another phone takes the seat over */
+    await a.request(`/api/room/${room.code}/claim`, json({ phone: 'phone-bbbb-2222', seat: 1 }, cookie));
+    expect(await act({ phone, seat: 1, intent: { t: 'hitster' } })).toEqual({ ok: false });
+  });
+
+  it('sends the view to phones and keeps it for those who come later', () => {
+    const rooms = createRooms();
+    const room = rooms.create()!;
+    const early: string[] = [];
+    rooms.addPhone(room, 'phone-aaaa-1111', (e, d) => e === 'view' && early.push(d));
+    rooms.setView(room, '{"phase":"play"}');
+    const late: string[] = [];
+    const leave = rooms.addPhone(room, 'phone-bbbb-2222', (e, d) => e === 'view' && late.push(d));
+    expect(early).toEqual(['{"phase":"play"}']);
+    expect(late).toEqual(['{"phase":"play"}']);
+    leave();
+    expect(room.phones.size).toBe(1);
+  });
+
+  it('forgets rooms whose big screen is long gone', () => {
+    let t = 0;
+    const rooms = createRooms(() => t);
+    const room = rooms.create()!;
+    t = 13 * 3600_000;
+    rooms.create();
+    expect(rooms.get(room.code)).toBeUndefined();
+  });
 });

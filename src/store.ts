@@ -10,6 +10,11 @@ export function createSignal(name: string) {
   const subs = keep('signal-' + name, () => new Set<() => void>());
   return {
     emit: () => subs.forEach((f) => f()),
+    /** Outside components: calls f after every change until the returned function is called. */
+    listen(f: () => void) {
+      subs.add(f);
+      return () => void subs.delete(f);
+    },
     useSubscribe() {
       const [, set] = useState(0);
       useLayoutEffect(() => {
@@ -24,3 +29,4 @@ export function createSignal(name: string) {
 const store = createSignal('game');
 export const emit = store.emit;
 export const useStore = store.useSubscribe;
+export const listen = store.listen;

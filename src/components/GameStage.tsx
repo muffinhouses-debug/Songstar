@@ -7,6 +7,8 @@ import { openOrder } from '../input/order';
 import { masterSeat, padSignal, pads } from '../input/pads';
 import { S } from '../store';
 import { openSettings } from './Settings';
+import { openPhones, PHONE_ICON } from './Phones';
+import { phoneSeats, roomSignal } from '../remote/host';
 
 export function GameStage({ children }: { children: ComponentChildren }) {
   const shell = useRef<HTMLDivElement>(null);
@@ -65,6 +67,18 @@ function OrderButton() {
   );
 }
 
+function PhonesButton() {
+  roomSignal.useSubscribe();
+  const n = phoneSeats().length;
+  const label = n ? `Mit dem Handy mitspielen, ${n} verbunden` : 'Mit dem Handy mitspielen';
+  return (
+    <button class={`${HUD_BUTTON} relative`} aria-label={label} title={label} onClick={openPhones}>
+      <Icon d={PHONE_ICON} />
+      {n > 0 && <span class="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-lime text-xs font-bold text-dark" aria-hidden="true">{n}</span>}
+    </button>
+  );
+}
+
 function MenuHint() {
   padSignal.useSubscribe();
   /* during play the scores need the room */
@@ -75,6 +89,7 @@ export const HudButtons = () => (
   <div class="flex flex-none gap-1.5">
     <MenuHint />
     <OrderButton />
+    <PhonesButton />
     <button class={HUD_BUTTON} aria-label="Einstellungen" title="Einstellungen" onClick={openSettings}><Icon d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" /></button>
     <FullscreenButton />
     <button class={HUD_BUTTON} aria-label="Zum Setup" title="Zum Setup" onClick={toSetup}><Icon d="M6 6l12 12M18 6L6 18" /></button>

@@ -18,7 +18,7 @@ export const choosers = (sel: { i: number; ready: boolean[] }, seats: number[]) 
   sel.ready.map((_, p) => p).filter((p) => !sel.ready[p] && (p === sel.i || seats.includes(p)));
 
 /** Gaps of the active timeline that can still be chosen. */
-function openGaps(S: State) {
+export function openGaps(S: State) {
   const n = S.players[S.cur].cards.length + 1;
   return Array.from({ length: n }, (_, i) => i).filter((i) => !S.chal.some((c) => c.slot === i) && (S.placing === null || i !== S.slot));
 }

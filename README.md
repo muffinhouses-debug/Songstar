@@ -43,6 +43,15 @@ Der Host braucht Premium. Es lassen sich nur eigene oder gemeinsame Playlists la
 
 Im [Apple-Developer-Konto](https://developer.apple.com/account/resources/authkeys/list) einen Key mit „Media Services (MusicKit)“ anlegen, die `.p8`-Datei laden und `APPLE_TEAM_ID`, `APPLE_KEY_ID` und `APPLE_PRIVATE_KEY` setzen.
 
+## Mit dem Handy mitspielen
+
+Der Handy-Knopf oben rechts (ab den Spieleinstellungen) öffnet einen Raum und zeigt einen QR-Code mit Code. Wer ihn scannt, landet auf `/r/CODE`, tippt seinen Namen an und hat das Handy als Fernbedienung: eigene Chips und Karten, **HITSTER!** mit Countdown, die Lücke für den HITSTER!-Tipp und, wenn man dran ist, die eigene Zeitleiste zum Einordnen, Einloggen, Überspringen, „+1 Chip“ und „Weiter“. Den Song zeigt das Handy erst nach dem Aufdecken.
+
+- Das Spiel läuft weiter nur am großen Bildschirm. Der Server reicht nur weiter: den Spielstand, wie ihn die Handys sehen dürfen (`src/remote/protocol.ts`), und die Taps der Handys, die der große Bildschirm wie Controller-Tasten prüft (`phoneCommand`).
+- Handys brauchen kein Passwort. `/r/CODE` setzt ein Cookie, mit dem nur die Seite und dieser Raum erreichbar sind, nicht die übrige API.
+- Räume liegen im Speicher des Servers (`server/rooms.ts`) und enden 12 Stunden, nachdem der große Bildschirm zuletzt da war. Nach einem Neustart des Servers bringt der große Bildschirm seinen Raum unter demselben Code zurück, die Handys verbinden sich von selbst neu und behalten ihren Platz, auch nach dem Neuladen.
+- Die Verbindung läuft über Server-Sent Events. Hinter einem Proxy darf `/api/room/*/events` und `/api/room/*/host` nicht gepuffert werden; der Server schickt dafür `X-Accel-Buffering: no` und alle 20 Sekunden ein Lebenszeichen.
+
 ## Controller
 
 Xbox-, PlayStation-, Switch-Pro- und andere Controller per Kabel oder Bluetooth verbinden und eine Taste drücken; dieser erste Druck meldet den Controller nur an. Am zuverlässigsten in Chrome oder Edge. Kennt der Browser die Tasten eines Controllers nicht, steht das im Setup; oft hilft dann dessen Xbox-Modus.

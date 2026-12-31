@@ -9,6 +9,8 @@ import { isCalm, watchInput } from './live/calm';
 import { boot } from './live/boot';
 import { launch, watchForUpdates } from './live/update';
 import { ControllerTest } from './screens/ControllerTest';
+import { Remote } from './screens/Remote';
+import { startRoom } from './remote/host';
 import { apple } from './services/apple';
 import { loadConfig } from './services/config';
 import { loadHistory } from './services/history';
@@ -45,6 +47,15 @@ launch((signal) => {
   const scroll = window.scrollY;
   root.append(mount);
 
+  const join = /^\/r\/([A-Za-z0-9]{4,8})\/?$/.exec(location.pathname);
+  if (join) {
+    /* a phone playing along: no game, music or controllers of its own */
+    render(<Remote code={join[1].toUpperCase()} />, mount);
+    /* the placeholder figures are drawn frame by frame */
+    startDancing(signal);
+    boot.done = true;
+    return;
+  }
   if (['/controller', '/joycon'].includes(location.pathname)) {
     render(<ControllerTest />, mount);
     initControllers(signal);
@@ -56,6 +67,7 @@ launch((signal) => {
     startPlayer(signal);
     startDancing(signal);
     startControllers(signal);
+    startRoom(signal);
     void loadHistory(signal);
     apple.start(signal);
     spotify.start(signal);
