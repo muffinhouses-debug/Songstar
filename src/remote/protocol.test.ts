@@ -94,6 +94,17 @@ describe('what a phone may do', () => {
     expect(phoneCommand(S, 0, { t: 'next' })).toEqual({ kind: 'play', act: 'next' });
   });
 
+  it('waits while a year is being corrected on the big screen', () => {
+    const S = game();
+    GAME.slot(S, 0);
+    GAME.lock(S);
+    GAME.reveal(S);
+    S.yearEdit = { by: null, id: 0, y: 1981 };
+    expect(phoneCommand(S, 0, { t: 'next' })).toBeNull();
+    S.yearEdit = null;
+    expect(phoneCommand(S, 0, { t: 'next' })).toEqual({ kind: 'play', act: 'next' });
+  });
+
   it('ignores players that do not exist and songs that cannot play', () => {
     expect(phoneCommand(game(), 7, { t: 'hitster' })).toBeNull();
     expect(phoneCommand(game({ aerr: true }), 0, { t: 'gap', i: 0 })).toBeNull();

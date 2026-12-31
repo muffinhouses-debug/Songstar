@@ -53,22 +53,31 @@ let missing = 0;
 const post = (path: string, body: unknown) =>
   fetch(`/api/room/${code}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
+/** Claims on their way; until they arrive the server still names the old holder. */
+let claiming = 0;
+async function claim(seat: number | null) {
+  claiming++;
+  await post('claim', { phone: phoneId, seat }).catch(() => {});
+  claiming--;
+}
+
 function connect() {
   source?.close();
   const es = (source = new EventSource(`/api/room/${code}/events?phone=${phoneId}`));
   es.onopen = () => {
     missing = 0;
     set({ status: 'on' });
-    /* the server may have restarted and forgotten who sat where */
-    if (phone.seat !== null) void post('claim', { phone: phoneId, seat: phone.seat });
   };
   es.addEventListener('view', (e) => set({ view: JSON.parse((e as MessageEvent).data), at: Date.now() }));
   es.addEventListener('claims', (e) => {
     const { list, mine } = JSON.parse((e as MessageEvent).data);
-    /* taken over by another phone: this one goes back to choosing */
-    const lost = phone.seat !== null && mine === null && phone.status === 'on' && list.some((c: { seat: number }) => c.seat === phone.seat);
+    const unseated = phone.seat !== null && mine !== phone.seat && !claiming;
+    /* taken over by another phone, maybe while this one was asleep: back to choosing */
+    const lost = unseated && list.some((c: { seat: number }) => c.seat === phone.seat);
     if (lost) store.set('songstar-seat-' + code, null);
     set({ claims: list, mine, ...(lost ? { seat: null } : {}) });
+    /* the server may have restarted and forgotten who sat where */
+    if (unseated && !lost) void claim(phone.seat);
   });
   es.addEventListener('closed', () => {
     es.close();
@@ -101,7 +110,7 @@ export async function joinRoom(c: string) {
 export async function takeSeat(seat: number | null) {
   store.set('songstar-seat-' + code, seat === null ? null : String(seat));
   set({ seat });
-  await post('claim', { phone: phoneId, seat }).catch(() => {});
+  await claim(seat);
 }
 
 export async function send(intent: Intent) {

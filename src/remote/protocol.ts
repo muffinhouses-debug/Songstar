@@ -66,7 +66,8 @@ export function sendable(S: State, now = Date.now()): PhoneView {
 
 /** What a phone's tap does for player `me`, or null if it is not theirs to do now. */
 export function phoneCommand(S: State, me: number, it: Intent): Command | null {
-  if (!S.players[me]) return null;
+  /* moving on would drop a year that is being corrected on the big screen */
+  if (!S.players[me] || S.yearEdit) return null;
   const active = me === S.cur;
   if (S.phase === 'reveal') {
     if (!active) return null;
